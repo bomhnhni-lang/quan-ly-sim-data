@@ -1,0 +1,496 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>QL-Sim Data - Shop4GData (Có Company)</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23e67e22'/%3E%3Ctext x='50' y='67' font-size='60' text-anchor='middle' fill='white' font-weight='bold'%3ES%3C/text%3E%3C/svg%3E">
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: #f0f2f5; margin: 0; padding: 10px; }
+        .container { width: 100%; margin: 0; }
+        h2 { color: #2c3e50; border-left: 5px solid #e67e22; padding-left: 15px; margin-top: 0; }
+        .stats { display: flex; gap: 15px; flex-wrap: wrap; margin-bottom: 20px; }
+        .box { background: white; border-radius: 12px; padding: 10px 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); border: 1px solid #ddd; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        .box:hover { background: #f9f9f9; transform: translateY(-2px); }
+        .box b { font-size: 1.5rem; color: #e67e22; margin-left: 8px; }
+        .active-tab { background: #e67e22; color: white; border-color: #e67e22; }
+        .active-tab b { color: white; }
+        input, button, select, textarea { margin: 5px; padding: 8px 12px; border-radius: 8px; border: 1px solid #ccc; font-size: 14px; }
+        button { background: #3498db; color: white; border: none; cursor: pointer; font-weight: 600; transition: 0.2s; }
+        button:hover { background: #2980b9; transform: scale(1.02); }
+        .btn-danger { background: #e74c3c; }
+        .btn-danger:hover { background: #c0392b; }
+        .btn-warning { background: #f39c12; }
+        .btn-success { background: #2ecc71; }
+        .btn-purple { background: #9b59b6; }
+        .scroll-btn { position: fixed; bottom: 20px; right: 40px; background: #34495e; color: white; border: none; border-radius: 50px; width: 44px; height: 44px; cursor: pointer; font-size: 20px; font-weight: bold; box-shadow: 0 2px 8px rgba(0,0,0,0.2); z-index: 1000; display: flex; align-items: center; justify-content: center; }
+        .scroll-btn:hover { background: #2c3e50; }
+        .scroll-top { bottom: 80px; }
+        table { width: 100%; border-collapse: collapse; background: white; border-radius: 12px; }
+        th, td { border: 1px solid #e0e0e0; padding: 10px 8px; text-align: center; vertical-align: middle; }
+        th { background: #2c3e50; color: white; }
+        .red { background: #ffb3b3; }
+        .orange { background: #ffe0b3; }
+        .yellow { background: #ffffb3; }
+        .vip { font-weight: bold; color: #c0392b; background: #fff0f0; }
+        td[contenteditable="true"] { background: #fef5e7; cursor: text; }
+        a.call-link { text-decoration: none; background: #2ecc71; padding: 2px 6px; border-radius: 20px; font-size: 11px; color: white; margin-left: 5px; display: inline-block; }
+        .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; align-items: center; }
+        .filter-bar { background: white; padding: 12px 15px; border-radius: 16px; margin-bottom: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.05); }
+        .hidden { display: none; }
+        .dup-section { background: #fef9e6; border-left: 4px solid #ffc107; padding: 12px; margin-bottom: 20px; border-radius: 8px; }
+        .dup-section h4 { margin: 0 0 10px 0; color: #856404; }
+        .backup-panel { background: white; border-radius: 20px; padding: 30px; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin: 20px 0; }
+        .backup-buttons { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; margin: 25px 0; }
+        .backup-buttons button { font-size: 18px; padding: 12px 28px; }
+        .modal { display: none; position: fixed; z-index: 2000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); align-items: center; justify-content: center; }
+        .modal-content { background-color: #fefefe; margin: auto; padding: 20px; border-radius: 20px; width: 90%; max-width: 500px; box-shadow: 0 4px 20px rgba(0,0,0,0.2); }
+        .modal-content h3 { margin-top: 0; }
+        .close-modal { position: absolute; right: 20px; top: 15px; font-size: 24px; font-weight: bold; cursor: pointer; color: #aaa; }
+        .close-modal:hover { color: black; }
+        .modal textarea { width: 100%; margin: 15px 0; font-family: monospace; }
+        .modal-buttons { display: flex; justify-content: flex-end; gap: 10px; }
+        @media (max-width: 768px) { th, td { font-size: 12px; padding: 5px; } .stats .box { font-size: 12px; padding: 6px 12px; } .scroll-btn { right: 20px; } }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2>📱 QL-Sim Data - Shop4GData (Phát triển bởi ThanhMino)</h2>
+    <div class="stats">
+        <div class="box" id="tabMain">📊 Danh sách SIM: <b id="tong">0</b></div>
+        <div class="box" id="tabTrash">🗑️ Thùng rác: <b id="trashCount">0</b></div>
+        <div class="box" id="tabDuplicates">🔄 Số SIM bị trùng: <b id="dupCount">0</b></div>
+        <div class="box" id="saphetBox">⚠️ Sắp hết hạn (≤30 ngày): <b id="saphet">0</b></div>
+        <div class="box" id="gapBox">🚨 Cực gấp (≤7 ngày): <b id="gap">0</b></div>
+        <div class="box" id="tabBackup">💾 Backup & Restore</div>
+    </div>
+
+    <div id="mainPanel">
+        <div class="filter-bar">
+            <h3>➕ Thêm SIM mới</h3>
+            <input id="ten" placeholder="Tên khách *"> 
+            <input id="sdt" placeholder="SĐT *"> 
+            <input id="serial" placeholder="Serial">
+            <input id="ngay" type="date"> 
+            <input id="thang" type="number" placeholder="Tháng *"> 
+            <input id="ghichu" placeholder="Ghi chú">
+            <input id="company" placeholder="Công ty">
+            <select id="vip"><option value="">Thường</option><option value="VIP">VIP</option></select>
+            <button onclick="them()">➕ Thêm</button>
+            <button onclick="xoaNhieu()" class="btn-warning">🗑️ Xoá đã chọn</button>
+            <button onclick="openDeleteListModal()" class="btn-danger">📋 Xóa danh sách SĐT</button>
+            <button onclick="xoaTatCa()" class="btn-danger">🗑️ Xoá tất cả (vào thùng rác)</button>
+        </div>
+        <div class="filter-bar">
+            <div class="toolbar">
+                <input id="search" placeholder="🔎 Tìm tên / SĐT / Serial">
+                <button onclick="timKiem()">Tìm</button>
+                <button onclick="tatLoc()" class="btn-success">📋 Tất cả</button>
+                <button onclick="loc7()">📞 ≤7 ngày</button>
+                <button onclick="loc30()">📅 ≤30 ngày</button>
+                <input id="locThang" type="number" placeholder="≤ số tháng còn lại" style="width:130px">
+                <button onclick="locTheoThang()">📊 Lọc tháng</button>
+                <select id="filterGoiThang" style="width:120px"><option value="">Tất cả gói</option></select>
+                <button onclick="locTheoGoi()">🔍 Lọc theo gói</button>
+                <button onclick="locHomNay()" class="btn-purple">📆 Hôm nay</button>
+                <button onclick="xuat()">📤 Xuất CSV</button>
+            </div>
+            <div>
+                <textarea id="bulk" rows="3" cols="80" placeholder="Nhập hàng loạt (mỗi dòng): Tên | SĐT | Serial | Ngày(YYYY-MM-DD) | Tháng | Ghi chú | Company | VIP"></textarea><br>
+                <button onclick="nhapHangLoat()" style="background:#f1c40f; color:#000;">📥 Nhập hàng loạt</button>
+                <button onclick="importCSV()" style="background:#6c5ce7; color:#fff;">📁 Nhập CSV</button>
+                <input type="file" id="csvFileInput" accept=".csv" style="display:none" onchange="handleCSVFile(this.files[0])" />
+                <span style="margin-left:12px; font-size:13px; color:#7f8c8d;">⚠️ SĐT trùng sẽ bị bỏ qua & cảnh báo</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="backupPanel" class="hidden backup-panel">
+        <h3>💾 Sao lưu & Phục hồi toàn bộ dữ liệu</h3>
+        <div class="backup-buttons">
+            <button onclick="exportFullJSON()" class="btn-success">📤 Xuất JSON (Backup)</button>
+            <button onclick="triggerImportJSON()" class="btn-warning">📥 Nhập JSON (Phục hồi)</button>
+            <input type="file" id="jsonFileInput" accept=".json" style="display:none" onchange="importFullJSON(this.files[0])" />
+        </div>
+        <div class="backup-note">⚠️ Phục hồi sẽ <strong>thay thế toàn bộ</strong> dữ liệu hiện tại. Vui lòng sao lưu trước.</div>
+    </div>
+
+    <div style="overflow-x: auto;">
+        <table id="mainTable"><thead id="tableHead"></thead><tbody id="data"></tbody></table>
+    </div>
+</div>
+
+<div id="deleteListModal" class="modal">
+    <div class="modal-content"><span class="close-modal">&times;</span>
+        <h3>🗑️ Xóa danh sách số điện thoại</h3>
+        <p>Nhập danh sách SĐT cần xóa (mỗi số trên một dòng, hoặc cách nhau bằng dấu phẩy):</p>
+        <textarea id="deletePhoneList" rows="8"></textarea>
+        <div class="modal-buttons"><button id="cancelDeleteBtn" class="btn-warning">Hủy</button><button id="confirmDeleteListBtn" class="btn-danger">Xóa những số này</button></div>
+    </div>
+</div>
+
+<button class="scroll-btn scroll-top" onclick="window.scrollTo({top:0, behavior:'smooth'})">▲</button>
+<button class="scroll-btn" onclick="window.scrollTo({top:document.body.scrollHeight, behavior:'smooth'})">▼</button>
+
+<script>
+    // ---------- DỮ LIỆU ----------
+    let list = JSON.parse(localStorage.getItem("sim")) || [];
+    // Chuẩn hóa dữ liệu cũ (thêm trường company nếu thiếu)
+    list = list.map(item => ({ ...item, company: item.company || "" }));
+    let trash = JSON.parse(localStorage.getItem("trash")) || [];
+    trash = trash.map(item => ({ ...item, company: item.company || "" }));
+    let viewMode = "main", keyword = "", thangFilter = null, goiFilter = null, todayOnly = false, mode = "all";
+    let lastBulkDuplicates = [];
+
+    // ---------- HÀM TIỆN ÍCH (đã sửa lỗi parse ngày) ----------
+    const toMidnight = d => { d.setHours(0,0,0,0); return d; };
+    
+    const parseDate = str => {
+        if (!str) return toMidnight(new Date());
+        str = str.trim();
+        let parts;
+        if (str.includes('-')) {
+            parts = str.split('-');
+            if (parts.length === 3) {
+                let [y, m, d] = parts.map(Number);
+                if (!isNaN(d) && !isNaN(m) && !isNaN(y)) return toMidnight(new Date(y, m-1, d));
+            }
+        } else if (str.includes('/')) {
+            parts = str.split('/');
+            if (parts.length === 3) {
+                if (parts[0].length === 4) {
+                    let [y, m, d] = parts.map(Number);
+                    if (!isNaN(d) && !isNaN(m) && !isNaN(y)) return toMidnight(new Date(y, m-1, d));
+                } else {
+                    let [d, m, y] = parts.map(Number);
+                    if (!isNaN(d) && !isNaN(m) && !isNaN(y)) return toMidnight(new Date(y, m-1, d));
+                }
+            }
+        }
+        let d = new Date(str);
+        return isNaN(d) ? toMidnight(new Date()) : toMidnight(d);
+    };
+    
+    const formatDate = d => `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
+    const normalizeDate = val => {
+        if (!val) return null;
+        let d = parseDate(val);
+        return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    };
+    const tinhHan = (ngayStr, thang) => { let d = parseDate(ngayStr); d.setMonth(d.getMonth() + Number(thang||0)); return toMidnight(d); };
+    const conNgay = ngayHetHan => Math.ceil((toMidnight(new Date(ngayHetHan)) - toMidnight(new Date())) / 86400000);
+    const soThangConLai = ngayHetHan => { let now = toMidnight(new Date()), han = toMidnight(new Date(ngayHetHan)); let thang = (han.getFullYear()-now.getFullYear())*12 + (han.getMonth()-now.getMonth()); if(han.getDate()<now.getDate()) thang--; return thang; };
+    const todayStr = () => { let d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+    const isDuplicateSdt = (sdt, idx=-1) => list.some((item,i) => i!==idx && item.sdt===sdt);
+    const syncLastBulkDuplicates = () => { lastBulkDuplicates = lastBulkDuplicates.filter(sdt => list.filter(i=>i.sdt===sdt).length>1); };
+    const save = () => { 
+        localStorage.setItem("sim", JSON.stringify(list)); 
+        localStorage.setItem("trash", JSON.stringify(trash)); 
+        updateStats(); 
+        updateGoiDropdown(); 
+        if(viewMode==="main") renderMain(); 
+        else if(viewMode==="trash") renderTrash(); 
+        else if(viewMode==="duplicates") renderDuplicates(); 
+    };
+    
+    const updateStats = () => {
+        document.getElementById("tong").innerText = list.length;
+        document.getElementById("trashCount").innerText = trash.length;
+        const sdtCount = new Map();
+        list.forEach(item => sdtCount.set(item.sdt, (sdtCount.get(item.sdt) || 0) + 1));
+        let totalDuplicateSims = 0;
+        for (let count of sdtCount.values()) if (count >= 2) totalDuplicateSims += count;
+        document.getElementById("dupCount").innerText = totalDuplicateSims;
+        let sap=0,gap=0;
+        list.forEach(i=>{ let c=conNgay(tinhHan(i.ngay,i.thang)); if(c<=30) sap++; if(c<=7) gap++; });
+        document.getElementById("saphet").innerText = sap;
+        document.getElementById("gap").innerText = gap;
+    };
+    
+    const updateGoiDropdown = () => {
+        let select = document.getElementById("filterGoiThang");
+        let thangVals = [...new Set(list.map(i=>i.thang).filter(v=>v && !isNaN(v)))].sort((a,b)=>a-b);
+        select.innerHTML = '<option value="">Tất cả gói</option>' + thangVals.map(v=>`<option value="${v}">${v} tháng</option>`).join('');
+        if(goiFilter) select.value = goiFilter;
+    };
+    const escapeHtml = s => s ? String(s).replace(/[&<>]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[m])) : "";
+
+    // ---------- THÊM / SỬA / XÓA ----------
+    function them() {
+        let ten = document.getElementById("ten").value.trim(), sdt = document.getElementById("sdt").value.trim(), serial = document.getElementById("serial").value.trim();
+        let ngay = document.getElementById("ngay").value, thang = document.getElementById("thang").value, ghichu = document.getElementById("ghichu").value.trim();
+        let company = document.getElementById("company").value.trim();
+        let vip = document.getElementById("vip").value;
+        if(!ten || !sdt || !ngay || !thang) return alert("❌ Vui lòng nhập đầy đủ: Tên, SĐT, Ngày, Tháng!");
+        if(isDuplicateSdt(sdt)) return alert("⚠️ SĐT đã tồn tại!");
+        let ngayFix = normalizeDate(ngay);
+        if(!ngayFix || isNaN(Number(thang)) || Number(thang)<=0) return alert("❌ Ngày hoặc tháng không hợp lệ");
+        list.push({ten,sdt,serial,ngay:ngayFix,thang,ghichu,company,vip});
+        document.getElementById("ten").value = document.getElementById("sdt").value = document.getElementById("serial").value = document.getElementById("ngay").value = document.getElementById("thang").value = document.getElementById("ghichu").value = document.getElementById("company").value = "";
+        document.getElementById("vip").value = "";
+        save();
+    }
+    function sua(idx, field, val) { 
+        if(viewMode!=="main") return; 
+        if(field==="ngay") { 
+            let fix=normalizeDate(val); 
+            if(!fix) { alert("Ngày không hợp lệ"); renderMain(); return; } 
+            list[idx][field]=fix; 
+        } else if(field==="thang") { 
+            if(isNaN(Number(val))||Number(val)<=0) { alert("Tháng phải là số dương"); renderMain(); return; } 
+            list[idx][field]=val; 
+        } else { 
+            list[idx][field] = val.trim(); 
+        } 
+        save(); 
+    }
+    function suaSdt(idx, newSdt) { 
+        if(viewMode!=="main") return; 
+        let trimmed=newSdt.trim(); 
+        if(!trimmed) { alert("SĐT không được trống"); renderMain(); return; } 
+        if(isDuplicateSdt(trimmed, idx)) { alert("⚠️ SĐT đã tồn tại!"); renderMain(); return; } 
+        list[idx].sdt=trimmed; 
+        save(); 
+    }
+    function xoa(idx) { if(confirm("Chuyển vào thùng rác?")) { trash.push({...list[idx], deletedAt:new Date().toISOString()}); list.splice(idx,1); syncLastBulkDuplicates(); save(); } }
+    function xoaNhieu() { let idxs = [...document.querySelectorAll(".chk:checked")].map(c=>Number(c.value)); if(!idxs.length) return alert("Chọn ít nhất một SIM"); if(confirm(`Chuyển ${idxs.length} SIM vào thùng rác?`)) { idxs.sort((a,b)=>b-a).forEach(i=>{ trash.push({...list[i], deletedAt:new Date().toISOString()}); list.splice(i,1); }); syncLastBulkDuplicates(); save(); } }
+    function xoaTatCa() { if(confirm("⚠️ Chuyển TOÀN BỘ SIM vào thùng rác?")) { list.forEach(i=>trash.push({...i, deletedAt:new Date().toISOString()})); list=[]; syncLastBulkDuplicates(); save(); } }
+    function deleteBySdtList(sdtList, keepOne=true) { let delCount=0; for(let sdt of sdtList) { let indices = []; list.forEach((it,i)=>it.sdt===sdt && indices.push(i)); if(indices.length===0) continue; let toDel = keepOne ? indices.slice(1) : indices; toDel.forEach(i=>trash.push({...list[i], deletedAt:new Date().toISOString()})); list = list.filter((_,i)=>!toDel.includes(i)); delCount+=toDel.length; } if(delCount) { syncLastBulkDuplicates(); save(); alert(`Đã xóa ${delCount} SIM (chuyển vào thùng rác).`); } }
+
+    // ---------- THÙNG RÁC ----------
+    function restoreFromTrash(idx) { let item=trash[idx]; if(isDuplicateSdt(item.sdt)) return alert(`⚠️ Không thể khôi phục vì SĐT ${item.sdt} đã tồn tại.`); list.push(item); trash.splice(idx,1); syncLastBulkDuplicates(); save(); alert(`✅ Đã khôi phục: ${item.ten}`); }
+    function deletePermanently(idx) { if(confirm("Xóa vĩnh viễn?")) { trash.splice(idx,1); save(); } }
+    function emptyTrash() { if(confirm("⚠️ Xóa VĨNH VIỄN toàn bộ thùng rác?")) { trash=[]; save(); } }
+    function deleteSelectedFromTrash() { let indices=[...document.querySelectorAll(".trash-chk:checked")].map(cb=>parseInt(cb.getAttribute("data-index"))); if(!indices.length) return alert("Chọn ít nhất một SIM"); if(confirm(`Xóa vĩnh viễn ${indices.length} SIM?`)) { indices.sort((a,b)=>b-a).forEach(i=>trash.splice(i,1)); save(); } }
+
+    // ---------- XỬ LÝ TRÙNG ----------
+    function getDuplicateGroups() { let map=new Map(); list.forEach((it,idx)=>map.set(it.sdt, (map.get(it.sdt)||[]).concat(idx))); return [...map.entries()].filter(([_,arr])=>arr.length>1).map(([sdt,indices])=>({sdt,indices})); }
+    function deleteDuplicateGroup(group, keepOne=true) { deleteBySdtList([group.sdt], keepOne); }
+    function deleteAllDuplicates(keepOne=true) { let groups=getDuplicateGroups(); if(!groups.length) return alert("Không có số trùng nào"); if(confirm(keepOne?"Xóa các bản trùng (giữ 1 bản mỗi số)?" : "Xóa TOÀN BỘ các số trùng?")) groups.forEach(g=>deleteBySdtList([g.sdt], keepOne)); }
+    function clearLastBulkDuplicates() { lastBulkDuplicates=[]; if(viewMode==="duplicates") renderDuplicates(); else updateStats(); }
+
+    // ---------- NHẬP HÀNG LOẠT & CSV ----------
+    function nhapHangLoat() { 
+        let raw=document.getElementById("bulk").value.trim(); 
+        if(!raw) return alert("Vui lòng nhập dữ liệu."); 
+        let rows=raw.split("\n"), success=0, dup=0, invalid=0, dupSdts=[]; 
+        rows.forEach(r=>{ 
+            let parts=r.split("|").map(p=>p.trim()); 
+            if(parts.length<6) return; // tối thiểu Tên|SĐT|Serial|Ngày|Tháng (có thể thiếu ghichu, company, vip)
+            let ten=parts[0], sdt=parts[1], serial=parts[2]||"", ngay=parts[3], thang=parts[4];
+            let ghichu=parts[5]||"", company=parts[6]||"", vip=parts[7]||"";
+            if(!ten||!sdt||!ngay||!thang) return;
+            if(isDuplicateSdt(sdt)) { if(!dupSdts.includes(sdt)) dupSdts.push(sdt); dup++; return; }
+            let ngayFix=normalizeDate(ngay);
+            if(!ngayFix || isNaN(Number(thang))||Number(thang)<=0) { invalid++; return; }
+            list.push({ten,sdt,serial,ngay:ngayFix,thang,ghichu,company,vip});
+            success++; 
+        }); 
+        alert(`✅ Thêm ${success} SIM. ⚠️ Bỏ qua ${dup} do trùng, ${invalid} do lỗi.`); 
+        if(dupSdts.length) { lastBulkDuplicates=dupSdts; if(confirm(`Phát hiện ${dupSdts.length} SĐT trùng. Mở tab "Số trùng lặp"?`)) setView("duplicates"); } 
+        document.getElementById("bulk").value=""; 
+        save(); 
+    }
+    
+    function parseCSVLine(line) {
+        const result = [];
+        let inQuote = false;
+        let current = '';
+        for (let i = 0; i < line.length; i++) {
+            const ch = line[i];
+            if (ch === '"') {
+                if (inQuote && line[i+1] === '"') {
+                    current += '"';
+                    i++;
+                } else {
+                    inQuote = !inQuote;
+                }
+            } else if (ch === ',' && !inQuote) {
+                result.push(current.trim());
+                current = '';
+            } else {
+                current += ch;
+            }
+        }
+        result.push(current.trim());
+        return result.map(field => field.replace(/^"|"$/g, ''));
+    }
+    
+    function importCSV() { document.getElementById("csvFileInput").click(); }
+    function handleCSVFile(file) { 
+        if(!file) return; 
+        let reader=new FileReader(); 
+        reader.onload=e=>{ 
+            let lines=e.target.result.split(/\r?\n/).filter(l=>l.trim()); 
+            if(!lines.length) return alert("File trống"); 
+            let start=lines[0].toLowerCase().includes("tên")?1:0, success=0, dup=0, invalid=0, dupSdts=[]; 
+            for(let i=start;i<lines.length;i++) { 
+                let line=lines[i]; 
+                let parts = parseCSVLine(line); 
+                if(parts.length<6) continue; 
+                let [ten,sdt,serial,ngay,thang,ghichu="",company="",vip=""] = parts;
+                if(!ten||!sdt||!ngay||!thang) continue; 
+                if(isDuplicateSdt(sdt)) { if(!dupSdts.includes(sdt)) dupSdts.push(sdt); dup++; continue; } 
+                let ngayFix=normalizeDate(ngay); 
+                if(!ngayFix || isNaN(Number(thang))||Number(thang)<=0) { invalid++; continue; } 
+                list.push({ten,sdt,serial,ngay:ngayFix,thang,ghichu,company,vip}); 
+                success++; 
+            } 
+            alert(`✅ Nhập CSV: ${success} SIM. Bỏ qua ${dup} trùng, ${invalid} lỗi.`); 
+            if(dupSdts.length) { lastBulkDuplicates=dupSdts; if(confirm(`Phát hiện ${dupSdts.length} SĐT trùng. Mở tab "Số trùng lặp"?`)) setView("duplicates"); } 
+            save(); 
+            document.getElementById("csvFileInput").value=""; 
+        }; 
+        reader.readAsText(file,"UTF-8"); 
+    }
+
+    // ---------- XUẤT CSV & JSON ----------
+    function xuat() { 
+        let csv="Tên,SĐT,Serial,Ngày,Tháng,Ghi chú,Company,VIP\n"+list.map(i=>[i.ten,i.sdt,i.serial,i.ngay,i.thang,i.ghichu,i.company,i.vip].map(v=>`"${String(v||"").replace(/"/g,'""')}"`).join(",")).join("\n"); 
+        let a=document.createElement("a"); 
+        a.href=URL.createObjectURL(new Blob(["\uFEFF"+csv],{type:"text/csv"})); 
+        a.download="shop4gdata_sim.csv"; 
+        a.click(); 
+        URL.revokeObjectURL(a.href); 
+    }
+    function exportFullJSON() { 
+        let a=document.createElement("a"); 
+        a.href=URL.createObjectURL(new Blob([JSON.stringify({version:"1.0",timestamp:new Date().toISOString(),list,trash},null,2)],{type:"application/json"})); 
+        a.download=`backup_${new Date().toISOString().slice(0,19).replace(/:/g,"")}.json`; 
+        a.click(); 
+        URL.revokeObjectURL(a.href); 
+        alert("✅ Đã backup toàn bộ dữ liệu."); 
+    }
+    function triggerImportJSON() { document.getElementById("jsonFileInput").click(); }
+    function importFullJSON(file) { 
+        if(!file) return; 
+        let reader=new FileReader(); 
+        reader.onload=e=>{ 
+            try{ 
+                let data=JSON.parse(e.target.result); 
+                if(data.list && data.trash && Array.isArray(data.list) && Array.isArray(data.trash)) { 
+                    if(confirm("⚠️ PHỤC HỒI SẼ THAY THẾ TOÀN BỘ DỮ LIỆU. Tiếp tục?")) { 
+                        list=data.list.map(i=>({ten:i.ten||"",sdt:i.sdt||"",serial:i.serial||"",ngay:i.ngay||todayStr(),thang:i.thang||"1",ghichu:i.ghichu||"",company:i.company||"",vip:i.vip||""})); 
+                        trash=data.trash.map(i=>({...i,ten:i.ten||"",sdt:i.sdt||"",serial:i.serial||"",ngay:i.ngay||todayStr(),thang:i.thang||"1",ghichu:i.ghichu||"",company:i.company||"",vip:i.vip||""})); 
+                        lastBulkDuplicates=[]; 
+                        save(); 
+                        setView("main"); 
+                        alert("✅ Phục hồi thành công!"); 
+                    } 
+                } else alert("File JSON không hợp lệ."); 
+            }catch(err){alert("Lỗi đọc JSON: "+err.message);} 
+            document.getElementById("jsonFileInput").value=""; 
+        }; 
+        reader.readAsText(file); 
+    }
+
+    // ---------- LỌC & TÌM ----------
+    function timKiem() { if(viewMode!=="main") setView("main"); keyword=document.getElementById("search").value.toLowerCase(); renderMain(); }
+    function loc7() { setView("main"); mode="7"; todayOnly=false; thangFilter=null; goiFilter=null; renderMain(); }
+    function loc30() { setView("main"); mode="30"; todayOnly=false; thangFilter=null; goiFilter=null; renderMain(); }
+    function locTheoThang() { let val=document.getElementById("locThang").value; setView("main"); thangFilter=val===""?null:Number(val); if(thangFilter!==null && thangFilter<0) thangFilter=null; todayOnly=false; mode="all"; goiFilter=null; document.getElementById("filterGoiThang").value=""; renderMain(); }
+    function locTheoGoi() { let val=document.getElementById("filterGoiThang").value; setView("main"); goiFilter=val===""?null:Number(val); todayOnly=false; mode="all"; thangFilter=null; document.getElementById("locThang").value=""; renderMain(); }
+    function locHomNay() { setView("main"); todayOnly=true; mode="all"; thangFilter=null; goiFilter=null; keyword=""; document.getElementById("search").value=""; renderMain(); }
+    function tatLoc() { setView("main"); mode="all"; keyword=""; thangFilter=null; goiFilter=null; todayOnly=false; document.getElementById("search").value=""; document.getElementById("locThang").value=""; document.getElementById("filterGoiThang").value=""; renderMain(); }
+
+    // ---------- RENDER ----------
+    function renderMain() {
+        let todayStrVal = todayStr();
+        let dataRender = list.map((x,i)=>({...x, idx:i})).filter(x=>{
+            let match = keyword==="" || x.ten.toLowerCase().includes(keyword) || x.sdt.includes(keyword) || (x.serial&&x.serial.toLowerCase().includes(keyword));
+            if(!match) return false;
+            if(todayOnly && x.ngay!==todayStrVal) return false;
+            let c=conNgay(tinhHan(x.ngay,x.thang));
+            if(mode==="7" && c>7) return false;
+            if(mode==="30" && c>30) return false;
+            if(thangFilter!==null && !isNaN(thangFilter) && soThangConLai(tinhHan(x.ngay,x.thang))>thangFilter) return false;
+            if(goiFilter!==null && Number(x.thang)!==goiFilter) return false;
+            return true;
+        }).sort((a,b)=>conNgay(tinhHan(a.ngay,a.thang))-conNgay(tinhHan(b.ngay,b.thang)));
+        
+        document.getElementById("tableHead").innerHTML = `<tr><th><input type="checkbox" id="selectAllMain"></th><th>STT</th><th>Tên</th><th>SĐT</th><th>Serial</th><th>Ngày</th><th>Tháng</th><th>Hết hạn</th><th>Còn (ngày)</th><th>Trạng thái</th><th>VIP</th><th>Ghi chú</th><th>Company</th><th>X</th></tr>`;
+        document.getElementById("data").innerHTML = dataRender.map((x,i)=> {
+            let d=tinhHan(x.ngay,x.thang), c=conNgay(d), tt=c<0?"Hết hạn":c<=7?"Cực gấp":c<=30?"Sắp hết":"Còn", cls=c<0?"yellow":c<=7?"red":c<=30?"orange":"";
+            return `<tr class="${cls}"><td><input type="checkbox" class="chk" value="${x.idx}"></td><td>${i+1}</td>
+            <td contenteditable="true" onblur="sua(${x.idx},'ten',this.innerText)" class="${x.vip==='VIP'?'vip':''}">${escapeHtml(x.ten)}</td>
+            <td><span contenteditable="true" onblur="suaSdt(${x.idx},this.innerText)">${escapeHtml(x.sdt)}</span><a href="tel:${escapeHtml(x.sdt)}" class="call-link">📞</a></td>
+            <td contenteditable="true" onblur="sua(${x.idx},'serial',this.innerText)">${escapeHtml(x.serial)}</td>
+            <td contenteditable="true" onblur="sua(${x.idx},'ngay',this.innerText)">${formatDate(parseDate(x.ngay))}</td>
+            <td contenteditable="true" onblur="sua(${x.idx},'thang',this.innerText)">${x.thang}</td>
+            <td>${formatDate(d)}</td><td>${c}</td><td>${tt}</td>
+            <td contenteditable="true" onblur="sua(${x.idx},'vip',this.innerText)">${escapeHtml(x.vip)}</td>
+            <td contenteditable="true" onblur="sua(${x.idx},'ghichu',this.innerText)">${escapeHtml(x.ghichu)}</td>
+            <td contenteditable="true" onblur="sua(${x.idx},'company',this.innerText)">${escapeHtml(x.company)}</td>
+            <td><button onclick="xoa(${x.idx})" class="btn-danger" style="padding:4px 8px;">X</button></td>
+            </tr>`;
+        }).join("");
+        let chkAll = document.getElementById("selectAllMain");
+        if(chkAll) chkAll.onchange = (e) => document.querySelectorAll(".chk").forEach(cb=>cb.checked=e.target.checked);
+    }
+    function renderTrash() {
+        document.getElementById("tableHead").innerHTML = `<tr><th><input type="checkbox" id="selectAllTrash"></th><th>STT</th><th>Tên</th><th>SĐT</th><th>Serial</th><th>Ngày</th><th>Tháng</th><th>Hết hạn (tại xóa)</th><th>VIP</th><th>Ghi chú</th><th>Company</th><th>Thao tác</th></tr>`;
+        document.getElementById("data").innerHTML = trash.map((item,idx)=>`<tr><td><input type="checkbox" class="trash-chk" data-index="${idx}"></td><td>${idx+1}</td>
+            <td class="${item.vip==='VIP'?'vip':''}">${escapeHtml(item.ten)}</td>
+            <td>${escapeHtml(item.sdt)}</td>
+            <td>${escapeHtml(item.serial)}</td>
+            <td>${formatDate(parseDate(item.ngay))}</td>
+            <td>${item.thang}</td>
+            <td>${formatDate(tinhHan(item.ngay,item.thang))}</td>
+            <td>${escapeHtml(item.vip)}</td>
+            <td>${escapeHtml(item.ghichu)}</td>
+            <td>${escapeHtml(item.company)}</td>
+            <td><button onclick="restoreFromTrash(${idx})" class="btn-success">🔄 Khôi phục</button> <button onclick="deletePermanently(${idx})" class="btn-danger">🗑️ Xóa vĩnh viễn</button></td>
+        </tr>`).join("");
+        let extra = document.getElementById("trashExtra") || (()=>{let d=document.createElement("div"); d.id="trashExtra"; document.querySelector("#mainTable").after(d); return d;})();
+        extra.innerHTML = `<div style="margin-top:15px; text-align:right;"><button onclick="deleteSelectedFromTrash()" class="btn-danger">🗑️ Xóa đã chọn</button> <button onclick="emptyTrash()" class="btn-danger">🗑️ Dọn sạch thùng rác</button></div>`;
+        let chkAll = document.getElementById("selectAllTrash");
+        if(chkAll) chkAll.onchange = (e) => document.querySelectorAll(".trash-chk").forEach(cb=>cb.checked=e.target.checked);
+    }
+    function renderDuplicates() {
+        let groups=getDuplicateGroups(), html="";
+        if(lastBulkDuplicates.length) html+=`<div class="dup-section"><h4>⚠️ SĐT trùng lần nhập gần nhất:</h4><table><thead><tr><th>SĐT</th><th>Thao tác</th></tr></thead><tbody>${lastBulkDuplicates.map(sdt=>`<tr><td>${escapeHtml(sdt)}</td><td><button onclick="deleteBySdtList([${JSON.stringify(sdt)}],true)" class="btn-warning">🗑️ Xóa trùng (giữ 1)</button> <button onclick="deleteBySdtList([${JSON.stringify(sdt)}],false)" class="btn-danger">⚠️ Xóa toàn bộ</button></td></tr>`).join('')}</tbody></table><button onclick="clearLastBulkDuplicates()" class="btn-success">✔️ Xóa danh sách này</button></div>`;
+        if(groups.length) html+=`<div class="dup-section"><h4>🔁 SĐT trùng trong danh sách:</h4><table><thead><tr><th>SĐT</th><th>Số lượng</th><th>Danh sách SIM</th><th>Thao tác</th></tr></thead><tbody>${groups.map((g,gi)=>`<tr><td><strong>${escapeHtml(g.sdt)}</strong></td><td>${g.indices.length}</td><td style="text-align:left;">${g.indices.map(i=>`${escapeHtml(list[i].ten)} (${escapeHtml(list[i].sdt)})`).join(", ")}</td><td><button onclick="deleteDuplicateGroup(${JSON.stringify(g)},true)" class="btn-warning">🗑️ Xóa trùng (giữ 1)</button> <button onclick="deleteDuplicateGroup(${JSON.stringify(g)},false)" class="btn-danger">⚠️ Xóa toàn bộ</button></td></tr>`).join('')}</tbody></table><div style="margin-top:10px;"><button onclick="deleteAllDuplicates(true)" class="btn-warning">🗑️ Xóa tất cả trùng (giữ 1 mỗi số)</button> <button onclick="deleteAllDuplicates(false)" class="btn-danger">⚠️ Xóa toàn bộ số trùng</button></div></div>`;
+        if(!groups.length && !lastBulkDuplicates.length) html="<div style='padding:20px;text-align:center;'>Không có số trùng lặp.</div>";
+        document.getElementById("tableHead").innerHTML = "<tr><th colspan='4'>Danh sách số trùng lặp</th></tr>";
+        document.getElementById("data").innerHTML = html;
+        let extra = document.getElementById("trashExtra"); if(extra) extra.remove();
+    }
+
+    // ---------- MODAL XÓA DANH SÁCH SĐT ----------
+    function openDeleteListModal() { document.getElementById("deleteListModal").style.display="flex"; document.getElementById("deletePhoneList").value=""; }
+    function closeDeleteListModal() { document.getElementById("deleteListModal").style.display="none"; }
+    function confirmDeleteList() { let raw=document.getElementById("deletePhoneList").value; if(!raw.trim()) return alert("Vui lòng nhập SĐT"); let nums=[...new Set(raw.split(/[\n,]+/).map(s=>s.trim()).filter(s=>s))]; let exist=nums.filter(n=>list.some(i=>i.sdt===n)); if(!exist.length) return alert("Không tìm thấy SĐT nào trong danh sách"); if(confirm(`Xóa ${exist.length} số (chuyển vào thùng rác)?`)) { deleteBySdtList(exist,false); closeDeleteListModal(); } }
+
+    // ---------- ĐIỀU KHIỂN TAB ----------
+    function setView(v) { 
+        viewMode=v; 
+        ["main","trash","duplicates","backup"].forEach(t=>document.getElementById(`tab${t.charAt(0).toUpperCase()+t.slice(1)}`).classList.remove("active-tab")); 
+        document.getElementById(`tab${v.charAt(0).toUpperCase()+v.slice(1)}`).classList.add("active-tab"); 
+        document.getElementById("mainPanel").classList.toggle("hidden",v!=="main"); 
+        document.getElementById("backupPanel").classList.toggle("hidden",v!=="backup"); 
+        if(v==="main") renderMain(); 
+        else if(v==="trash") renderTrash(); 
+        else if(v==="duplicates") renderDuplicates(); 
+        else if(v==="backup") { document.getElementById("tableHead").innerHTML=""; document.getElementById("data").innerHTML=""; let ex=document.getElementById("trashExtra"); if(ex) ex.remove(); } 
+    }
+    function init() { 
+        updateStats(); 
+        updateGoiDropdown(); 
+        setView("main"); 
+        document.getElementById("tabMain").onclick=()=>tatLoc(); 
+        document.getElementById("tabTrash").onclick=()=>setView("trash"); 
+        document.getElementById("tabDuplicates").onclick=()=>setView("duplicates"); 
+        document.getElementById("tabBackup").onclick=()=>setView("backup"); 
+        document.getElementById("saphetBox").onclick=()=>loc30(); 
+        document.getElementById("gapBox").onclick=()=>loc7(); 
+        document.getElementById("search")?.addEventListener("input",()=>timKiem()); 
+        let modal=document.getElementById("deleteListModal"); 
+        modal.querySelector(".close-modal").onclick=closeDeleteListModal; 
+        document.getElementById("cancelDeleteBtn").onclick=closeDeleteListModal; 
+        document.getElementById("confirmDeleteListBtn").onclick=confirmDeleteList; 
+        window.onclick=e=>{if(e.target===modal) closeDeleteListModal();}; 
+    }
+    init();
+</script>
+</body>
+</html>

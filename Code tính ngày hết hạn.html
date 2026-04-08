@@ -1,0 +1,545 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Kích hoạt SIM - Nhập danh sách & Xuất Excel</title>
+    <!-- SheetJS (XLSX) để xuất file Excel -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+            background: #e9f0f5;
+            margin: 0;
+            padding: 24px 16px;
+        }
+        .card {
+            max-width: 1300px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 28px;
+            box-shadow: 0 12px 28px rgba(0,0,0,0.08);
+            overflow: hidden;
+            padding: 24px 28px 32px;
+            transition: all 0.2s;
+        }
+        h2 {
+            text-align: center;
+            color: #1a4d6b;
+            margin-top: 0;
+            margin-bottom: 20px;
+            font-weight: 600;
+            font-size: 1.9rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .badge-icon {
+            background: #d9eaf3;
+            font-size: 0.9rem;
+            padding: 4px 14px;
+            border-radius: 60px;
+            font-weight: normal;
+            color: #1f5e7a;
+        }
+        .input-panel {
+            background: #f8fbfe;
+            border-radius: 24px;
+            padding: 20px 24px;
+            margin-bottom: 28px;
+            border: 1px solid #dce5ec;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+        }
+        .input-panel label {
+            font-weight: 700;
+            color: #1e466e;
+            display: block;
+            margin-bottom: 12px;
+            font-size: 1.05rem;
+        }
+        textarea {
+            width: 100%;
+            padding: 16px 18px;
+            font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+            font-size: 14px;
+            line-height: 1.5;
+            border: 1px solid #cbdde9;
+            border-radius: 20px;
+            background: #ffffff;
+            resize: vertical;
+            transition: 0.2s;
+            color: #0a2b3c;
+        }
+        textarea:focus {
+            outline: none;
+            border-color: #2c7da0;
+            box-shadow: 0 0 0 3px rgba(44,125,160,0.2);
+        }
+        .button-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-top: 20px;
+            align-items: center;
+        }
+        .btn-primary {
+            background: #2c7da0;
+            border: none;
+            color: white;
+            padding: 12px 28px;
+            border-radius: 40px;
+            font-weight: bold;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-primary:hover {
+            background: #1f5e7a;
+            transform: translateY(-1px);
+        }
+        .btn-secondary {
+            background: #e2eaf1;
+            border: none;
+            color: #1a4d6b;
+            padding: 12px 24px;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .btn-secondary:hover {
+            background: #cbdde9;
+        }
+        .btn-excel {
+            background: #1f7b4d;
+            color: white;
+        }
+        .btn-excel:hover {
+            background: #0f5a37;
+        }
+        .info-hint {
+            background: #eef3fa;
+            border-radius: 18px;
+            padding: 14px 20px;
+            margin-top: 18px;
+            font-size: 0.85rem;
+            border-left: 4px solid #2c7da0;
+            color: #1e466e;
+        }
+        .info-hint code {
+            background: #ffffffd9;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-family: monospace;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            font-size: 14px;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        th {
+            background: #1e466e;
+            color: white;
+            padding: 12px 8px;
+            font-weight: 600;
+        }
+        td {
+            border-bottom: 1px solid #e2e8f0;
+            padding: 10px 8px;
+            text-align: center;
+            background-color: #ffffff;
+        }
+        tr:hover td {
+            background-color: #f1f9ff;
+        }
+        .error-row td {
+            background-color: #fff0f0;
+            color: #b00020;
+        }
+        .error-msg {
+            font-weight: 500;
+            color: #c7362b;
+        }
+        .success-date {
+            font-weight: bold;
+            color: #1f7b4d;
+        }
+        .summary {
+            margin-top: 24px;
+            padding: 14px 18px;
+            border-radius: 20px;
+            font-weight: 600;
+            text-align: center;
+            background: #e9f4e8;
+            color: #2c6e2c;
+            display: none;
+        }
+        hr {
+            margin: 20px 0 0;
+            border: none;
+            border-top: 2px dotted #cbdde9;
+        }
+        footer {
+            text-align: center;
+            font-size: 12px;
+            color: #6c86a3;
+            margin-top: 20px;
+        }
+        .empty-message {
+            text-align: center;
+            padding: 32px;
+            color: #6f8faa;
+            font-style: italic;
+        }
+        @media (max-width: 680px) {
+            .card {
+                padding: 18px;
+            }
+            th, td {
+                font-size: 12px;
+                padding: 8px 4px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h2>
+        📱 TÍNH NGÀY KÍCH HOẠT SIM
+        <span class="badge-icon">Nhập trực tiếp + Xuất Excel</span>
+    </h2>
+
+    <!-- Khu vực nhập dữ liệu textarea -->
+    <div class="input-panel">
+        <label>📋 Dán danh sách SIM (mỗi dòng theo cú pháp)</label>
+        <textarea id="simDataInput" rows="8" placeholder='Ví dụ:
+84824618261|30/03/2028|30
+84901234567|15/12/2026|12
+84987654321|31/01/2025|6
+84999999999|28/02/2027|24'></textarea>
+        
+        <div class="button-group">
+            <button class="btn-primary" id="calculateBtn">⚡ TÍNH NGÀY KÍCH HOẠT</button>
+            <button class="btn-excel btn-primary" id="exportExcelBtn">📎 Xuất Excel (toàn bộ bảng)</button>
+            <button class="btn-secondary" id="clearAllBtn">🗑 Xóa tất cả</button>
+            <button class="btn-secondary" id="loadExampleBtn">📋 Tải mẫu dữ liệu</button>
+        </div>
+
+        <div class="info-hint">
+            🔹 <strong>Định dạng chuẩn:</strong> <code>Số điện thoại | Ngày hết hạn (dd/mm/yyyy) | Số tháng</code><br>
+            📌 Ví dụ: <code>84824618261|30/03/2028|30</code> → Ngày kích hoạt = Ngày hết hạn − số tháng (xử lý cuối tháng chuẩn)<br>
+            ✅ Dấu phân cách là <strong>|</strong> (ống đứng), khoảng trắng đầu/cuối tự động bỏ qua.<br>
+            📎 Nút <strong>Xuất Excel</strong>: xuất toàn bộ dữ liệu đang hiển thị trong bảng (kể cả dòng lỗi) sang file Excel.
+        </div>
+    </div>
+
+    <div style="overflow-x: auto;">
+        <table id="resultTable">
+            <thead>
+                <tr>
+                    <th>📞 Số điện thoại</th>
+                    <th>📅 Ngày hết hạn</th>
+                    <th>⏱️ Số tháng</th>
+                    <th>🚀 Ngày kích hoạt / Ghi chú</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody">
+                <tr><td colspan="4" style="text-align:center; padding: 32px;">✨ Dán danh sách và bấm "TÍNH NGÀY KÍCH HOẠT" ✨</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <div id="summaryBox" class="summary"></div>
+    <footer>⚡ Xử lý tức thì – không cần file, chỉ cần dán dữ liệu & bấm tính | Xuất Excel giữ nguyên định dạng bảng</footer>
+</div>
+
+<script>
+    // ------------------ HÀM TÍNH LÙI THÁNG CHÍNH XÁC ------------------
+    function subtractMonthsExact(dateObj, months) {
+        let year = dateObj.getFullYear();
+        let month = dateObj.getMonth();       // 0-11
+        let day = dateObj.getDate();
+
+        let targetMonth = month - months;
+        let targetYear = year;
+        while (targetMonth < 0) {
+            targetMonth += 12;
+            targetYear--;
+        }
+
+        let newDate = new Date(targetYear, targetMonth, day);
+        // Nếu ngày bị lệch (ví dụ 31/3 -> 31/2 không có) thì lấy ngày cuối tháng trước
+        if (newDate.getDate() !== day) {
+            newDate.setDate(0);   // ngày cuối cùng của tháng trước
+        }
+        return newDate;
+    }
+
+    function formatDateToDDMMYYYY(date) {
+        let d = new Date(date);
+        let dd = String(d.getDate()).padStart(2, '0');
+        let mm = String(d.getMonth() + 1).padStart(2, '0');
+        let yyyy = d.getFullYear();
+        return `${dd}/${mm}/${yyyy}`;
+    }
+
+    function escapeHtml(str) {
+        if (!str) return "";
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        }).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, function(c) {
+            return c;
+        });
+    }
+
+    // Thêm dòng lỗi vào bảng
+    function addErrorRow(tbody, rawDataPreview, errorText) {
+        const row = tbody.insertRow();
+        row.classList.add("error-row");
+        row.innerHTML = `
+            <td colspan="3" style="text-align:left; word-break:break-word;">⚠️ ${escapeHtml(rawDataPreview)}</td>
+            <td class="error-msg">❗ ${escapeHtml(errorText)}</td>
+        `;
+    }
+
+    // Hàm xử lý dữ liệu từ mảng dòng text (mỗi dòng là 1 bản ghi)
+    function processLines(linesArray, tbody, summaryDiv) {
+        tbody.innerHTML = "";
+        let success = 0, errors = 0;
+
+        for (let idx = 0; idx < linesArray.length; idx++) {
+            let rawLine = linesArray[idx].trim();
+            if (rawLine === "") continue;
+
+            // Tách theo dấu |
+            const parts = rawLine.split("|");
+            if (parts.length < 3) {
+                errors++;
+                addErrorRow(tbody, rawLine.substring(0, 70) + (rawLine.length > 70 ? "…" : ""), "❌ Thiếu cột, cần đúng 3 phần cách nhau bởi |");
+                continue;
+            }
+
+            const phone = parts[0].trim();
+            const expiryStr = parts[1].trim();
+            const monthsStr = parts[2].trim();
+
+            // Kiểm tra số tháng
+            const months = parseInt(monthsStr, 10);
+            if (isNaN(months) || months < 0) {
+                errors++;
+                addErrorRow(tbody, `${phone} | ${expiryStr} | ${monthsStr}`, "Số tháng không hợp lệ (phải là số nguyên ≥ 0)");
+                continue;
+            }
+
+            // Parse ngày dd/mm/yyyy
+            const dateParts = expiryStr.split("/");
+            if (dateParts.length !== 3) {
+                errors++;
+                addErrorRow(tbody, `${phone} | ${expiryStr} | ${months}`, "Sai định dạng ngày (cần dd/mm/yyyy)");
+                continue;
+            }
+
+            const day = parseInt(dateParts[0], 10);
+            const month = parseInt(dateParts[1], 10) - 1;
+            const year = parseInt(dateParts[2], 10);
+            const expiryDate = new Date(year, month, day);
+
+            if (isNaN(expiryDate.getTime()) || expiryDate.getFullYear() !== year || expiryDate.getMonth() !== month) {
+                errors++;
+                addErrorRow(tbody, `${phone} | ${expiryStr} | ${months}`, `Ngày không tồn tại: ${expiryStr}`);
+                continue;
+            }
+
+            // Tính ngày kích hoạt
+            const activationDate = subtractMonthsExact(expiryDate, months);
+            success++;
+
+            const row = tbody.insertRow();
+            row.innerHTML = `
+                <td style="font-weight:500;">${escapeHtml(phone)}</td>
+                <td>${escapeHtml(expiryStr)}</td>
+                <td>${months}</td>
+                <td class="success-date">📆 ${formatDateToDDMMYYYY(activationDate)}</td>
+            `;
+        }
+
+        // Cập nhật bảng khi không có dữ liệu
+        if (success + errors === 0) {
+            tbody.innerHTML = '<tr><td colspan="4" class="empty-message">📭 Không có dữ liệu hợp lệ. Hãy nhập danh sách theo đúng định dạng.</td></tr>';
+            summaryDiv.style.display = "none";
+        } else {
+            summaryDiv.style.display = "block";
+            if (errors === 0) {
+                summaryDiv.innerHTML = `✅ THÀNH CÔNG: ${success} SIM &nbsp;&nbsp;|&nbsp;&nbsp; ❌ LỖI: 0`;
+                summaryDiv.style.background = "#e0f2e9";
+                summaryDiv.style.color = "#0a4b2f";
+            } else {
+                summaryDiv.innerHTML = `⚠️ XỬ LÝ XONG: ${success} SIM hợp lệ &nbsp;|&nbsp; ❌ ${errors} dòng lỗi (kiểm tra định dạng, ngày, số tháng)`;
+                summaryDiv.style.background = "#fff2df";
+                summaryDiv.style.color = "#a45d0b";
+            }
+        }
+    }
+
+    // Lấy nội dung từ textarea, tách dòng và xử lý
+    function processFromTextarea() {
+        const textarea = document.getElementById("simDataInput");
+        const rawContent = textarea.value;
+        if (!rawContent.trim()) {
+            const tbody = document.getElementById("tableBody");
+            const summaryDiv = document.getElementById("summaryBox");
+            tbody.innerHTML = '<tr><td colspan="4" class="empty-message">📋 Vui lòng nhập dữ liệu vào ô phía trên trước khi tính.</td></tr>';
+            summaryDiv.style.display = "none";
+            return;
+        }
+
+        const lines = rawContent.split(/\r?\n/);
+        const tbody = document.getElementById("tableBody");
+        const summaryDiv = document.getElementById("summaryBox");
+        processLines(lines, tbody, summaryDiv);
+    }
+
+    // Xóa toàn bộ: textarea, bảng, ẩn summary
+    function clearAllData() {
+        document.getElementById("simDataInput").value = "";
+        const tbody = document.getElementById("tableBody");
+        const summaryDiv = document.getElementById("summaryBox");
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding: 32px;">✨ Dán danh sách và bấm "TÍNH NGÀY KÍCH HOẠT" ✨</td></tr>';
+        summaryDiv.style.display = "none";
+    }
+
+    // Tải mẫu dữ liệu (các dòng đa dạng bao gồm trường hợp đặc biệt cuối tháng)
+    function loadExampleData() {
+        const exampleText = `84824618261|30/03/2028|30
+84912345678|31/12/2025|18
+84988888888|31/01/2026|1
+84955556666|28/02/2027|24
+84977779999|15/05/2026|7
+84900001111|31/03/2024|3
+84922223333|29/02/2028|12
+84944445555|20/10/2025|0
+84999998888|abc|5
+84933337777|30/02/2026|6`;
+        document.getElementById("simDataInput").value = exampleText;
+        // Sau khi tải mẫu, tự động tính luôn để xem kết quả (tiện lợi)
+        processFromTextarea();
+    }
+
+    // ------------------ XUẤT EXCEL (Sử dụng SheetJS) ------------------
+    function exportToExcel() {
+        const table = document.getElementById("resultTable");
+        const tbody = document.getElementById("tableBody");
+        // Kiểm tra nếu bảng không có dữ liệu hoặc chỉ có dòng thông báo rỗng
+        const rows = tbody.querySelectorAll("tr");
+        if (rows.length === 0 || (rows.length === 1 && rows[0].innerText.includes("Dán danh sách"))) {
+            alert("Không có dữ liệu để xuất. Hãy tính ngày kích hoạt trước khi xuất Excel.");
+            return;
+        }
+
+        // Lấy tiêu đề cột từ thead
+        const thead = table.querySelector("thead");
+        let headers = [];
+        if (thead) {
+            const headerCells = thead.querySelectorAll("th");
+            headers = Array.from(headerCells).map(th => th.innerText.trim());
+        }
+        // Nếu không có header thì dùng mặc định
+        if (headers.length === 0) headers = ["Số điện thoại", "Ngày hết hạn", "Số tháng", "Ngày kích hoạt / Ghi chú"];
+
+        // Lấy dữ liệu từ tbody (mỗi hàng)
+        const dataRows = [];
+        for (let row of rows) {
+            // Bỏ qua nếu là dòng thông báo không có dữ liệu thực (kiểm tra nội dung)
+            const rowText = row.innerText.trim();
+            if (rowText === "✨ Dán danh sách và bấm \"TÍNH NGÀY KÍCH HOẠT\" ✨" || rowText.includes("📭 Không có dữ liệu hợp lệ")) {
+                continue;
+            }
+            const cells = row.querySelectorAll("td");
+            if (cells.length === 0) continue;
+            let rowData = [];
+            for (let cell of cells) {
+                // Lấy text thuần (loại bỏ icon emoji nếu muốn giữ nhưng vẫn ok)
+                let cellText = cell.innerText.trim();
+                // Xử lý trường hợp cột cuối có icon 📆, vẫn giữ nguyên text
+                rowData.push(cellText);
+            }
+            // Nếu số cột trong hàng ít hơn 4 thì điền thêm ô trống (đảm bảo cấu trúc)
+            while (rowData.length < 4) rowData.push("");
+            dataRows.push(rowData);
+        }
+
+        if (dataRows.length === 0) {
+            alert("Không có dòng dữ liệu hợp lệ để xuất.");
+            return;
+        }
+
+        // Tạo mảng dữ liệu cho worksheet: dòng header + dòng dữ liệu
+        const sheetData = [headers, ...dataRows];
+
+        // Tạo workbook và worksheet
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.aoa_to_sheet(sheetData);
+
+        // Tùy chỉnh độ rộng cột (tùy chọn)
+        ws['!cols'] = [
+            { wch: 18 },  // Số điện thoại
+            { wch: 16 },  // Ngày hết hạn
+            { wch: 12 },  // Số tháng
+            { wch: 22 }   // Ngày kích hoạt / Ghi chú
+        ];
+
+        // Thêm worksheet vào workbook
+        XLSX.utils.book_append_sheet(wb, ws, "DS_Kich_Hoat_Sim");
+
+        // Tạo tên file với timestamp
+        const now = new Date();
+        const timestamp = `${now.getFullYear()}${(now.getMonth()+1).toString().padStart(2,'0')}${now.getDate().toString().padStart(2,'0')}_${now.getHours().toString().padStart(2,'0')}${now.getMinutes().toString().padStart(2,'0')}${now.getSeconds().toString().padStart(2,'0')}`;
+        const fileName = `DS_kich_hoat_${timestamp}.xlsx`;
+
+        // Xuất file
+        XLSX.writeFile(wb, fileName);
+    }
+
+    // Gán sự kiện sau khi DOM sẵn sàng
+    document.addEventListener("DOMContentLoaded", function() {
+        const calculateBtn = document.getElementById("calculateBtn");
+        const clearBtn = document.getElementById("clearAllBtn");
+        const exampleBtn = document.getElementById("loadExampleBtn");
+        const exportBtn = document.getElementById("exportExcelBtn");
+
+        if (calculateBtn) calculateBtn.addEventListener("click", processFromTextarea);
+        if (clearBtn) clearBtn.addEventListener("click", clearAllData);
+        if (exampleBtn) exampleBtn.addEventListener("click", loadExampleData);
+        if (exportBtn) exportBtn.addEventListener("click", exportToExcel);
+
+        // Thêm tính năng: nếu người dùng nhấn Ctrl+Enter (Cmd+Enter) trong textarea thì kích hoạt tính
+        const textarea = document.getElementById("simDataInput");
+        if (textarea) {
+            textarea.addEventListener("keydown", function(e) {
+                if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+                    e.preventDefault();
+                    processFromTextarea();
+                }
+            });
+        }
+    });
+</script>
+</body>
+</html>

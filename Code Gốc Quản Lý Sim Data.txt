@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>CRM Shop4GData - Quản lý SIM</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #f0f2f5;
+            margin: 0;
+            padding: 10px;
+        }
+        .container { width: 100%; margin: 0; padding: 0; }
+        h2 {
+            color: #2c3e50;
+            border-left: 5px solid #e67e22;
+            padding-left: 15px;
+            margin-top: 0;
+        }
+        .stats {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        .box {
+            background: white;
+            border-radius: 12px;
+            padding: 10px 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            border: 1px solid #ddd;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .box:hover { background: #f9f9f9; transform: translateY(-2px); }
+        .box b { font-size: 1.5rem; color: #e67e22; margin-left: 8px; }
+        .active-tab { background: #e67e22; color: white; border-color: #e67e22; }
+        .active-tab b { color: white; }
+        input, button, select, textarea {
+            margin: 5px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            font-size: 14px;
+        }
+        button {
+            background: #3498db;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+        button:hover { background: #2980b9; transform: scale(1.02); }
+        .btn-danger { background: #e74c3c; }
+        .btn-danger:hover { background: #c0392b; }
+        .btn-warning { background: #f39c12; }
+        .btn-success { background: #2ecc71; }
+        .btn-purple { background: #9b59b6; }
+        .scroll-btn {
+            position: fixed;
+            bottom: 20px;
+            right: 40px;
+            background: #34495e;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            width: 44px;
+            height: 44px;
+            cursor: pointer;
+            font-size: 20px;
+            font-weight: bold;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+            z-index: 1000;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .scroll-btn:hover { background: #2c3e50; transform: scale(1.05); }
+        .scroll-top { bottom: 80px; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 12px;
+        }
+        th, td {
+            border: 1px solid #e0e0e0;
+            padding: 10px 8px;
+            text-align: center;
+            vertical-align: middle;
+        }
+        th { background: #2c3e50; color: white; font-weight: 600; }
+        .red { background: #ffb3b3; }
+        .orange { background: #ffe0b3; }
+        .yellow { background: #ffffb3; }
+        .vip { font-weight: bold; color: #c0392b; background: #fff0f0; }
+        td[contenteditable="true"] { background: #fef5e7; cursor: text; }
+        a.call-link {
+            text-decoration: none;
+            background: #2ecc71;
+            padding: 2px 6px;
+            border-radius: 20px;
+            font-size: 11px;
+            color: white;
+            margin-left: 5px;
+            display: inline-block;
+        }
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 10px 0;
+            align-items: center;
+        }
+        .filter-bar {
+            background: white;
+            padding: 12px 15px;
+            border-radius: 16px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+        }
+        .hidden { display: none; }
+        .dup-section {
+            background: #fef9e6;
+            border-left: 4px solid #ffc107;
+            padding: 12px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+        }
+        .dup-section h4 { margin: 0 0 10px 0; color: #856404; }
+        @media (max-width: 768px) {
+            th, td { font-size: 12px; padding: 5px; }
+            .stats .box { font-size: 12px; padding: 6px 12px; }
+            .scroll-btn { right: 20px; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2>📱 CRM Quản lý SIM - Shop4GData</h2>
+
+    <div class="stats">
+        <div class="box" id="tabMain">📊 Danh sách SIM: <b id="tong">0</b></div>
+        <div class="box" id="tabTrash">🗑️ Thùng rác: <b id="trashCount">0</b></div>
+        <div class="box" id="tabDuplicates">🔄 Số trùng lặp: <b id="dupCount">0</b></div>
+        <div class="box" id="saphetBox">⚠️ Sắp hết hạn (≤30 ngày): <b id="saphet">0</b></div>
+        <div class="box" id="gapBox">🚨 Cực gấp (≤7 ngày): <b id="gap">0</b></div>
+    </div>
+
+    <div id="mainPanel">
+        <div class="filter-bar">
+            <h3>➕ Thêm SIM mới</h3>
+            <input id="ten" placeholder="Tên khách *">
+            <input id="sdt" placeholder="SĐT *">
+            <input id="serial" placeholder="Serial">
+            <input id="ngay" type="date">
+            <input id="thang" type="number" placeholder="Tháng *">
+            <input id="ghichu" placeholder="Ghi chú">
+            <select id="vip">
+                <option value="">Thường</option>
+                <option value="VIP">VIP</option>
+            </select>
+            <button onclick="them()">➕ Thêm</button>
+            <button onclick="xoaNhieu()" class="btn-warning">🗑️ Xoá đã chọn</button>
+            <button onclick="xoaTatCa()" class="btn-danger">🗑️ Xoá tất cả (vào thùng rác)</button>
+        </div>
+
+        <div class="filter-bar">
+            <div class="toolbar">
+                <input id="search" placeholder="🔎 Tìm tên / SĐT">
+                <button onclick="timKiem()">Tìm</button>
+                <button onclick="tatLoc()" class="btn-success">📋 Tất cả</button>
+                <button onclick="loc7()">📞 ≤7 ngày</button>
+                <button onclick="loc30()">📅 ≤30 ngày</button>
+                <input id="locThang" type="number" placeholder="≤ số tháng còn lại" style="width:130px">
+                <button onclick="locTheoThang()">📊 Lọc tháng còn lại</button>
+                <select id="filterGoiThang" style="width:120px">
+                    <option value="">Tất cả gói</option>
+                </select>
+                <button onclick="locTheoGoi()">🔍 Lọc theo gói</button>
+                <button onclick="locHomNay()" class="btn-purple">📆 Hôm nay (kích hoạt)</button>
+                <button onclick="xuat()">📤 Xuất CSV</button>
+            </div>
+            <div>
+                <textarea id="bulk" rows="3" cols="80" placeholder="Nhập hàng loạt (mỗi dòng): Tên | SĐT | Serial | Ngày(YYYY-MM-DD) | Tháng | Ghi chú | VIP"></textarea><br>
+                <button onclick="nhapHangLoat()" style="background:#f1c40f; color:#000;">📥 Nhập hàng loạt</button>
+                <button onclick="importCSV()" style="background:#6c5ce7; color:#fff;">📁 Nhập CSV</button>
+                <input type="file" id="csvFileInput" accept=".csv" style="display:none" onchange="handleCSVFile(this.files[0])" />
+                <span style="margin-left:12px; font-size:13px; color:#7f8c8d;">⚠️ SĐT trùng sẽ bị bỏ qua & cảnh báo</span>
+            </div>
+        </div>
+    </div>
+
+    <div style="overflow-x: auto;">
+        <table id="mainTable">
+            <thead id="tableHead"></thead>
+            <tbody id="data"></tbody>
+        </table>
+    </div>
+</div>
+
+<button class="scroll-btn scroll-top" onclick="window.scrollTo({top:0, behavior:'smooth'})" title="Lên đầu trang">▲</button>
+<button class="scroll-btn" onclick="window.scrollTo({top:document.body.scrollHeight, behavior:'smooth'})" title="Xuống cuối trang">▼</button>
+
+<script>
+    // ========== DỮ LIỆU ==========
+    let list = JSON.parse(localStorage.getItem("sim")) || [];
+    let trash = JSON.parse(localStorage.getItem("trash")) || [];
+    let viewMode = "main";   // "main", "trash", "duplicates"
+    let lastBulkDuplicates = []; // lưu các SĐT bị trùng trong lần nhập hàng loạt gần nhất
+
+    let mode = "all";
+    let keyword = "";
+    let thangFilter = null;
+    let todayOnly = false;
+    let goiFilter = null;
+
+    // ========== XỬ LÝ NGÀY THÁNG (SỬA LỖI MÚI GIỜ & HỖ TRỢ dd-mm-yyyy) ==========
+    function parseDate(str) {
+        if (!str) return new Date();
+        // Xử lý dd/mm/yyyy hoặc d/m/yyyy
+        if (str.includes("/")) {
+            let parts = str.split("/");
+            if (parts.length === 3) {
+                let d = parseInt(parts[0], 10);
+                let m = parseInt(parts[1], 10);
+                let y = parseInt(parts[2], 10);
+                if (y < 100) y += 2000;
+                return new Date(y, m - 1, d);
+            }
+        }
+        // Xử lý dd-mm-yyyy (thêm)
+        if (str.includes("-") && !str.startsWith("20")) { // không phải yyyy-mm-dd
+            let parts = str.split("-");
+            if (parts.length === 3) {
+                let d = parseInt(parts[0], 10);
+                let m = parseInt(parts[1], 10);
+                let y = parseInt(parts[2], 10);
+                if (y < 100) y += 2000;
+                if (!isNaN(d) && !isNaN(m) && !isNaN(y))
+                    return new Date(y, m - 1, d);
+            }
+        }
+        // Xử lý yyyy-mm-dd
+        if (str.includes("-")) {
+            let parts = str.split("-");
+            if (parts.length === 3) {
+                let y = parseInt(parts[0], 10);
+                let m = parseInt(parts[1], 10);
+                let d = parseInt(parts[2], 10);
+                return new Date(y, m - 1, d);
+            }
+        }
+        // Fallback
+        let d = new Date(str);
+        if (isNaN(d.getTime())) return new Date();
+        return d;
+    }
+
+    function formatDate(d) {
+        let day = String(d.getDate()).padStart(2, '0');
+        let month = String(d.getMonth() + 1).padStart(2, '0');
+        let year = d.getFullYear();
+        return `${day}/${month}/${year}`;
+    }
+
+    function isValidDate(year, month, day) {
+        let d = new Date(year, month - 1, day);
+        return d.getFullYear() == year && d.getMonth() == month - 1 && d.getDate() == day;
+    }
+
+    function normalizeDate(val) {
+        if (!val) return null;
+        val = val.trim();
+        // Đã ở dạng yyyy-mm-dd
+        if (/^\d{4}-\d{2}-\d{2}$/.test(val)) {
+            let [y, m, d] = val.split("-").map(Number);
+            if (isValidDate(y, m, d)) return val;
+            else return null;
+        }
+        // Dạng dd/mm/yyyy hoặc d/m/yyyy
+        if (val.includes("/")) {
+            let parts = val.split("/");
+            if (parts.length !== 3) return null;
+            let d = parseInt(parts[0], 10);
+            let m = parseInt(parts[1], 10);
+            let y = parseInt(parts[2], 10);
+            if (isNaN(d) || isNaN(m) || isNaN(y)) return null;
+            if (y < 100) y += 2000;
+            if (!isValidDate(y, m, d)) return null;
+            return `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        }
+        // Dạng dd-mm-yyyy (bổ sung)
+        if (val.includes("-")) {
+            let parts = val.split("-");
+            if (parts.length !== 3) return null;
+            let d = parseInt(parts[0], 10);
+            let m = parseInt(parts[1], 10);
+            let y = parseInt(parts[2], 10);
+            if (isNaN(d) || isNaN(m) || isNaN(y)) return null;
+            if (y < 100) y += 2000;
+            if (!isValidDate(y, m, d)) return null;
+            return `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        }
+        // Thử tạo từ Date (hỗ trợ nhiều định dạng)
+        let d = new Date(val);
+        if (isNaN(d.getTime())) return null;
+        let yyyy = d.getFullYear();
+        let mm = d.getMonth() + 1;
+        let dd = d.getDate();
+        // Kiểm tra nếu chuỗi gốc có chứa dấu "-" để đảm bảo không bị tự động chuyển
+        if (val.includes("-")) {
+            let [yIn, mIn, dIn] = val.split("-").map(Number);
+            if (yIn !== yyyy || mIn !== mm || dIn !== dd) return null;
+        }
+        return `${yyyy}-${String(mm).padStart(2,'0')}-${String(dd).padStart(2,'0')}`;
+    }
+
+    function tinhHan(ngayStr, thang) {
+        let d = parseDate(ngayStr);
+        d.setMonth(d.getMonth() + Number(thang || 0));
+        return d;
+    }
+
+    function conNgay(ngayHetHan) {
+        return Math.ceil((ngayHetHan - new Date()) / (1000 * 60 * 60 * 24));
+    }
+
+    function soThangConLai(ngayHetHan) {
+        let now = new Date();
+        let hetHan = new Date(ngayHetHan);
+        let thang = (hetHan.getFullYear() - now.getFullYear()) * 12 + (hetHan.getMonth() - now.getMonth());
+        if (hetHan.getDate() < now.getDate()) thang -= 1;
+        return thang;
+    }
+
+    function getTodayStr() {
+        let today = new Date();
+        return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    }
+
+    // ========== KIỂM TRA TRÙNG SĐT ==========
+    function isDuplicateSdt(sdt, ignoreIndex = -1) {
+        sdt = sdt.trim();
+        return list.some((item, idx) => idx !== ignoreIndex && item.sdt === sdt);
+    }
+
+    function showDuplicateWarning() {
+        alert("⚠️ SĐT này đã tồn tại trong danh sách chính! Không thể thêm/cập nhật.");
+    }
+
+    // ========== CẬP NHẬT DROPDOWN GÓI ==========
+    function updateGoiDropdown() {
+        const select = document.getElementById("filterGoiThang");
+        const thangValues = [...new Set(list.map(item => item.thang).filter(v => v && !isNaN(v)))].sort((a,b)=>a-b);
+        select.innerHTML = '<option value="">Tất cả gói</option>';
+        thangValues.forEach(v => {
+            const option = document.createElement("option");
+            option.value = v;
+            option.textContent = `${v} tháng`;
+            select.appendChild(option);
+        });
+        if (goiFilter !== null) select.value = goiFilter;
+        else select.value = "";
+    }
+
+    // ========== THÊM SIM ==========
+    function them() {
+        let tenVal = document.getElementById("ten").value.trim();
+        let sdtVal = document.getElementById("sdt").value.trim();
+        let serialVal = document.getElementById("serial").value.trim();
+        let ngayVal = document.getElementById("ngay").value;
+        let thangVal = document.getElementById("thang").value;
+        let ghichuVal = document.getElementById("ghichu").value.trim();
+        let vipVal = document.getElementById("vip").value;
+
+        if (!tenVal || !sdtVal || !ngayVal || !thangVal) {
+            alert("❌ Vui lòng nhập đầy đủ: Tên, SĐT, Ngày kích hoạt, Tháng!");
+            return;
+        }
+        if (isDuplicateSdt(sdtVal)) {
+            showDuplicateWarning();
+            return;
+        }
+        let ngayFix = normalizeDate(ngayVal);
+        if (!ngayFix) {
+            alert("❌ Ngày kích hoạt không hợp lệ (dd/mm/yyyy hoặc yyyy-mm-dd hoặc dd-mm-yyyy)");
+            return;
+        }
+        let thangNum = Number(thangVal);
+        if (isNaN(thangNum) || thangNum <= 0) {
+            alert("❌ Tháng sử dụng phải là số dương");
+            return;
+        }
+
+        list.push({
+            ten: tenVal,
+            sdt: sdtVal,
+            serial: serialVal,
+            ngay: ngayFix,
+            thang: thangVal,
+            ghichu: ghichuVal,
+            vip: vipVal
+        });
+
+        document.getElementById("ten").value = "";
+        document.getElementById("sdt").value = "";
+        document.getElementById("serial").value = "";
+        document.getElementById("ngay").value = "";
+        document.getElementById("thang").value = "";
+        document.getElementById("ghichu").value = "";
+        document.getElementById("vip").value = "";
+        save();
+    }
+
+    // ========== NHẬP HÀNG LOẠT ==========
+    function nhapHangLoat() {
+        let raw = document.getElementById("bulk").value.trim();
+        if (!raw) {
+            alert("Vui lòng nhập dữ liệu hàng loạt.");
+            return;
+        }
+        let rows = raw.split("\n");
+        let success = 0, duplicateSkipped = 0, invalidSkipped = 0;
+        let skippedDuplicateSdts = [];
+
+        rows.forEach(r => {
+            let parts = r.split("|").map(p => p.trim());
+            if (parts.length < 5) return;
+            let [ten, sdt, serial, ngay, thang, ghichu, vip] = parts;
+            if (!ten || !sdt || !ngay || !thang) return;
+
+            if (isDuplicateSdt(sdt)) {
+                if (!skippedDuplicateSdts.includes(sdt)) skippedDuplicateSdts.push(sdt);
+                duplicateSkipped++;
+                return;
+            }
+            let ngayFix = normalizeDate(ngay);
+            if (!ngayFix) {
+                invalidSkipped++;
+                return;
+            }
+            let thangNum = Number(thang);
+            if (isNaN(thangNum) || thangNum <= 0) {
+                invalidSkipped++;
+                return;
+            }
+
+            list.push({
+                ten: ten,
+                sdt: sdt,
+                serial: serial || "",
+                ngay: ngayFix,
+                thang: thang,
+                ghichu: ghichu || "",
+                vip: vip || ""
+            });
+            success++;
+        });
+
+        let msg = `✅ Đã nhập thành công: ${success} SIM.`;
+        if (duplicateSkipped > 0) msg += `\n⚠️ Bỏ qua ${duplicateSkipped} dòng do SĐT trùng.`;
+        if (invalidSkipped > 0) msg += `\n❌ Bỏ qua ${invalidSkipped} dòng do ngày/tháng không hợp lệ.`;
+        alert(msg);
+
+        lastBulkDuplicates = skippedDuplicateSdts;
+        document.getElementById("bulk").value = "";
+        save();
+
+        if (skippedDuplicateSdts.length > 0) {
+            let dupList = skippedDuplicateSdts.slice(0, 10).join(", ");
+            if (skippedDuplicateSdts.length > 10) dupList += `... và ${skippedDuplicateSdts.length - 10} số khác`;
+            let confirmMsg = `Phát hiện ${skippedDuplicateSdts.length} SĐT bị trùng với danh sách hiện có.\nCác số: ${dupList}\n\nBạn có muốn mở tab "Số trùng lặp" để xem và xử lý các số trùng này không?`;
+            if (confirm(confirmMsg)) {
+                setView("duplicates");
+            }
+        }
+    }
+
+    // ========== NHẬP CSV ==========
+    function importCSV() {
+        document.getElementById("csvFileInput").click();
+    }
+
+    function handleCSVFile(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const content = e.target.result;
+            const lines = content.split(/\r?\n/).filter(line => line.trim() !== "");
+            if (lines.length === 0) {
+                alert("File CSV trống.");
+                return;
+            }
+            // Bỏ qua dòng tiêu đề nếu có (giả định dòng đầu là header)
+            let startIdx = 0;
+            const firstLine = lines[0].toLowerCase();
+            if (firstLine.includes("tên") || firstLine.includes("sđt") || firstLine.includes("ten") || firstLine.includes("sdt")) {
+                startIdx = 1;
+            }
+            let success = 0, duplicateSkipped = 0, invalidSkipped = 0;
+            let skippedDuplicateSdts = [];
+            for (let i = startIdx; i < lines.length; i++) {
+                let line = lines[i];
+                // Tách các trường, xử lý dấu ngoặc kép đơn giản
+                let parts = [];
+                let current = "";
+                let inQuotes = false;
+                for (let ch of line) {
+                    if (ch === '"') {
+                        inQuotes = !inQuotes;
+                    } else if (ch === ',' && !inQuotes) {
+                        parts.push(current.trim());
+                        current = "";
+                    } else {
+                        current += ch;
+                    }
+                }
+                parts.push(current.trim());
+                if (parts.length < 5) continue;
+                let [ten, sdt, serial, ngay, thang, ghichu, vip] = parts;
+                if (!ten || !sdt || !ngay || !thang) continue;
+
+                // Xóa dấu ngoặc kép thừa
+                ten = ten.replace(/^"|"$/g, '');
+                sdt = sdt.replace(/^"|"$/g, '');
+                serial = serial ? serial.replace(/^"|"$/g, '') : "";
+                ngay = ngay.replace(/^"|"$/g, '');
+                thang = thang.replace(/^"|"$/g, '');
+                ghichu = ghichu ? ghichu.replace(/^"|"$/g, '') : "";
+                vip = vip ? vip.replace(/^"|"$/g, '') : "";
+
+                if (isDuplicateSdt(sdt)) {
+                    if (!skippedDuplicateSdts.includes(sdt)) skippedDuplicateSdts.push(sdt);
+                    duplicateSkipped++;
+                    continue;
+                }
+                let ngayFix = normalizeDate(ngay);
+                if (!ngayFix) {
+                    invalidSkipped++;
+                    continue;
+                }
+                let thangNum = Number(thang);
+                if (isNaN(thangNum) || thangNum <= 0) {
+                    invalidSkipped++;
+                    continue;
+                }
+
+                list.push({
+                    ten: ten,
+                    sdt: sdt,
+                    serial: serial,
+                    ngay: ngayFix,
+                    thang: thang,
+                    ghichu: ghichu,
+                    vip: vip
+                });
+                success++;
+            }
+            let msg = `✅ Đã nhập CSV thành công: ${success} SIM.`;
+            if (duplicateSkipped > 0) msg += `\n⚠️ Bỏ qua ${duplicateSkipped} dòng do SĐT trùng.`;
+            if (invalidSkipped > 0) msg += `\n❌ Bỏ qua ${invalidSkipped} dòng do ngày/tháng không hợp lệ.`;
+            alert(msg);
+
+            if (skippedDuplicateSdts.length > 0) {
+                lastBulkDuplicates = skippedDuplicateSdts;
+                let dupList = skippedDuplicateSdts.slice(0, 10).join(", ");
+                if (skippedDuplicateSdts.length > 10) dupList += `... và ${skippedDuplicateSdts.length - 10} số khác`;
+                let confirmMsg = `Phát hiện ${skippedDuplicateSdts.length} SĐT bị trùng với danh sách hiện có.\nCác số: ${dupList}\n\nBạn có muốn mở tab "Số trùng lặp" để xem và xử lý các số trùng này không?`;
+                if (confirm(confirmMsg)) {
+                    setView("duplicates");
+                }
+            }
+            save();
+        };
+        reader.onerror = function() {
+            alert("Đọc file thất bại.");
+        };
+        reader.readAsText(file, "UTF-8");
+    }
+
+    // Xóa theo danh sách SĐT (chuyển vào thùng rác)
+    function deleteBySdtList(sdtList, keepOne = true) {
+        if (!sdtList.length) return false;
+        let deletedCount = 0;
+        for (let sdt of sdtList) {
+            const indices = [];
+            list.forEach((item, idx) => {
+                if (item.sdt === sdt) indices.push(idx);
+            });
+            if (indices.length === 0) continue;
+            if (keepOne) {
+                const toDelete = indices.slice(1);
+                const itemsToMove = toDelete.map(i => list[i]);
+                itemsToMove.forEach(item => trash.push({ ...item, deletedAt: new Date().toISOString() }));
+                list = list.filter((_, i) => !toDelete.includes(i));
+                deletedCount += toDelete.length;
+            } else {
+                const itemsToMove = indices.map(i => list[i]);
+                itemsToMove.forEach(item => trash.push({ ...item, deletedAt: new Date().toISOString() }));
+                list = list.filter((_, i) => !indices.includes(i));
+                deletedCount += indices.length;
+            }
+        }
+        if (deletedCount > 0) {
+            syncLastBulkDuplicates();
+            save();
+            alert(`Đã xóa ${deletedCount} SIM (chuyển vào thùng rác).`);
+            return true;
+        }
+        return false;
+    }
+
+    function syncLastBulkDuplicates() {
+        lastBulkDuplicates = lastBulkDuplicates.filter(sdt => list.some(item => item.sdt === sdt));
+    }
+
+    function clearLastBulkDuplicates() {
+        lastBulkDuplicates = [];
+        if (viewMode === "duplicates") renderDuplicates();
+        else updateStats();
+    }
+
+    // ========== SỬA DỮ LIỆU (ĐÃ SỬA LỖI THIẾU RENDER) ==========
+    function sua(index, field, val) {
+        if (viewMode !== "main") return;
+        val = val.trim();
+        if (field === "ngay") {
+            let fix = normalizeDate(val);
+            if (!fix) {
+                alert("Ngày không hợp lệ! Dùng dd/mm/yyyy hoặc yyyy-mm-dd hoặc dd-mm-yyyy");
+                renderMain();
+                return;
+            }
+            list[index][field] = fix;
+            save();
+            renderMain();
+            return;
+        }
+        if (field === "thang") {
+            let thangNum = Number(val);
+            if (isNaN(thangNum) || thangNum <= 0) {
+                alert("Tháng phải là số dương!");
+                renderMain();
+                return;
+            }
+            list[index][field] = val;
+            save();
+            renderMain();
+            return;
+        }
+        list[index][field] = val;
+        save();
+        renderMain(); // Cập nhật giao diện
+    }
+
+    function suaSdt(index, newSdt) {
+        if (viewMode !== "main") return;
+        let trimmed = newSdt.trim();
+        if (!trimmed) {
+            alert("SĐT không được để trống!");
+            renderMain();
+            return;
+        }
+        if (isDuplicateSdt(trimmed, index)) {
+            alert("⚠️ SĐT này đã tồn tại! Không thể cập nhật.");
+            renderMain();
+            return;
+        }
+        list[index].sdt = trimmed;
+        save();
+        renderMain();
+    }
+
+    // ========== XOÁ ==========
+    function xoa(index) {
+        if (viewMode !== "main") return;
+        if (confirm("Chuyển SIM này vào thùng rác?")) {
+            const item = list[index];
+            trash.push({ ...item, deletedAt: new Date().toISOString() });
+            list.splice(index, 1);
+            syncLastBulkDuplicates();
+            save();
+        }
+    }
+
+    function xoaNhieu() {
+        if (viewMode !== "main") return;
+        let idx = [...document.querySelectorAll(".chk:checked")].map(c => Number(c.value));
+        if (idx.length === 0) {
+            alert("Chọn ít nhất một SIM để xoá!");
+            return;
+        }
+        if (confirm(`Chuyển ${idx.length} SIM đã chọn vào thùng rác?`)) {
+            let itemsToMove = idx.sort((a,b)=>b-a).map(i => list[i]);
+            itemsToMove.forEach(item => trash.push({ ...item, deletedAt: new Date().toISOString() }));
+            list = list.filter((_, i) => !idx.includes(i));
+            syncLastBulkDuplicates();
+            save();
+        }
+    }
+
+    function xoaTatCa() {
+        if (viewMode !== "main") return;
+        if (confirm("⚠️ Chuyển TOÀN BỘ SIM vào thùng rác?")) {
+            list.forEach(item => trash.push({ ...item, deletedAt: new Date().toISOString() }));
+            list = [];
+            syncLastBulkDuplicates();
+            save();
+        }
+    }
+
+    // ========== THÙNG RÁC ==========
+    function restoreFromTrash(index) {
+        const item = trash[index];
+        if (isDuplicateSdt(item.sdt)) {
+            alert(`⚠️ Không thể khôi phục vì SĐT ${item.sdt} đã tồn tại trong danh sách chính.`);
+            return;
+        }
+        list.push(item);
+        trash.splice(index, 1);
+        syncLastBulkDuplicates();
+        save();
+        alert(`✅ Đã khôi phục SIM: ${item.ten} - ${item.sdt}`);
+    }
+
+    function deletePermanently(index) {
+        if (confirm("Xóa vĩnh viễn SIM này khỏi thùng rác?")) {
+            trash.splice(index, 1);
+            save();
+        }
+    }
+
+    function emptyTrash() {
+        if (confirm("⚠️ Xóa VĨNH VIỄN toàn bộ thùng rác? Hành động không thể hoàn tác!")) {
+            trash = [];
+            save();
+        }
+    }
+
+    function deleteSelectedFromTrash() {
+        const checkboxes = document.querySelectorAll(".trash-chk:checked");
+        if (checkboxes.length === 0) {
+            alert("Chọn ít nhất một SIM để xóa vĩnh viễn!");
+            return;
+        }
+        if (confirm(`Bạn có chắc muốn xóa VĨNH VIỄN ${checkboxes.length} SIM đã chọn khỏi thùng rác?`)) {
+            let indicesToDelete = Array.from(checkboxes).map(cb => parseInt(cb.getAttribute("data-index")));
+            indicesToDelete.sort((a, b) => b - a);
+            for (let idx of indicesToDelete) {
+                trash.splice(idx, 1);
+            }
+            save(); // render lại sẽ tự động bỏ các checkbox cũ
+        }
+    }
+
+    // ========== XỬ LÝ SỐ TRÙNG LẶP (TRONG DANH SÁCH CHÍNH) ==========
+    function getDuplicateGroups() {
+        const sdtMap = new Map();
+        list.forEach((item, idx) => {
+            const sdt = item.sdt;
+            if (!sdtMap.has(sdt)) sdtMap.set(sdt, []);
+            sdtMap.get(sdt).push(idx);
+        });
+        const groups = [];
+        for (let [sdt, indices] of sdtMap.entries()) {
+            if (indices.length > 1) {
+                groups.push({ sdt, indices });
+            }
+        }
+        return groups;
+    }
+
+    function deleteDuplicateGroup(group, keepOne = true) {
+        deleteBySdtList([group.sdt], keepOne);
+    }
+
+    function deleteAllDuplicates(keepOne = true) {
+        const groups = getDuplicateGroups();
+        if (groups.length === 0) {
+            alert("Không có số trùng lặp nào để xóa.");
+            return;
+        }
+        const confirmMsg = keepOne ? 
+            "Xóa các bản trùng (giữ lại 1 bản mỗi số)? Các SIM bị xóa sẽ chuyển vào thùng rác." :
+            "Xóa TOÀN BỘ các số trùng lặp (kể cả bản đầu)? Các SIM bị xóa sẽ chuyển vào thùng rác.";
+        if (confirm(confirmMsg)) {
+            for (let group of groups) {
+                deleteDuplicateGroup(group, keepOne);
+            }
+            alert("Đã xóa các số trùng lặp.");
+        }
+    }
+
+    function deleteDuplicateGroupByIndex(groupIdx, keepOne) {
+        const groups = getDuplicateGroups();
+        if (groupIdx >= groups.length) return;
+        const group = groups[groupIdx];
+        deleteDuplicateGroup(group, keepOne);
+    }
+
+    // ========== BỘ LỌC ==========
+    function timKiem() { keyword = document.getElementById("search").value.toLowerCase(); todayOnly = false; thangFilter = null; goiFilter = null; mode = "all"; renderMain(); }
+    function loc7() { mode = "7"; todayOnly = false; thangFilter = null; goiFilter = null; renderMain(); }
+    function loc30() { mode = "30"; todayOnly = false; thangFilter = null; goiFilter = null; renderMain(); }
+    function locTheoThang() {
+        let val = document.getElementById("locThang").value;
+        if (val === "") thangFilter = null;
+        else thangFilter = Number(val);
+        todayOnly = false;
+        mode = "all";
+        goiFilter = null;
+        document.getElementById("filterGoiThang").value = "";
+        renderMain();
+    }
+    function locTheoGoi() {
+        let val = document.getElementById("filterGoiThang").value;
+        if (val === "") goiFilter = null;
+        else goiFilter = Number(val);
+        todayOnly = false;
+        mode = "all";
+        thangFilter = null;
+        document.getElementById("locThang").value = "";
+        renderMain();
+    }
+    function locHomNay() {
+        todayOnly = true;
+        mode = "all";
+        thangFilter = null;
+        goiFilter = null;
+        keyword = "";
+        document.getElementById("search").value = "";
+        document.getElementById("locThang").value = "";
+        document.getElementById("filterGoiThang").value = "";
+        renderMain();
+    }
+    function tatLoc() {
+        mode = "all";
+        keyword = "";
+        thangFilter = null;
+        goiFilter = null;
+        todayOnly = false;
+        document.getElementById("search").value = "";
+        document.getElementById("locThang").value = "";
+        document.getElementById("filterGoiThang").value = "";
+        renderMain();
+    }
+
+    // ========== XUẤT CSV ==========
+    function csvEscape(str) {
+        if (str == null) return '';
+        str = String(str);
+        if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+            str = str.replace(/"/g, '""');
+            return `"${str}"`;
+        }
+        return str;
+    }
+
+    function xuat() {
+        let csv = "Tên,SĐT,Serial,Ngày,Tháng,Ghi chú,VIP\n";
+        list.forEach(i => {
+            csv += [
+                csvEscape(i.ten),
+                csvEscape(i.sdt),
+                csvEscape(i.serial),
+                csvEscape(i.ngay),
+                csvEscape(i.thang),
+                csvEscape(i.ghichu),
+                csvEscape(i.vip)
+            ].join(",") + "\n";
+        });
+        let blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
+        let a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "shop4gdata_sim.csv";
+        a.click();
+        URL.revokeObjectURL(a.href);
+    }
+
+    // ========== LƯU & HIỂN THỊ ==========
+    function save() {
+        localStorage.setItem("sim", JSON.stringify(list));
+        localStorage.setItem("trash", JSON.stringify(trash));
+        updateStats();
+        updateGoiDropdown();
+        if (viewMode === "main") renderMain();
+        else if (viewMode === "trash") renderTrash();
+        else renderDuplicates();
+    }
+
+    function updateStats() {
+        document.getElementById("tong").innerText = list.length;
+        document.getElementById("trashCount").innerText = trash.length;
+        const dupGroups = getDuplicateGroups();
+        document.getElementById("dupCount").innerText = dupGroups.length;
+        let sapHet = 0, gap = 0;
+        list.forEach(item => {
+            let d = tinhHan(item.ngay, item.thang);
+            let c = conNgay(d);
+            if (c <= 30) sapHet++;
+            if (c <= 7) gap++;
+        });
+        document.getElementById("saphet").innerText = sapHet;
+        document.getElementById("gap").innerText = gap;
+    }
+
+    function escapeHtml(str) {
+        if (!str) return "";
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        });
+    }
+
+    // ========== RENDER MAIN ==========
+    function renderMain() {
+        let todayStr = getTodayStr();
+        let dataRender = list
+            .map((x, idx) => ({ ...x, originalIndex: idx }))
+            .filter(x => {
+                let match = x.ten.toLowerCase().includes(keyword) || x.sdt.includes(keyword);
+                if (!match) return false;
+                if (todayOnly && x.ngay !== todayStr) return false;
+                let c = conNgay(tinhHan(x.ngay, x.thang));
+                if (mode === "7" && c > 7) return false;
+                if (mode === "30" && c > 30) return false;
+                if (thangFilter !== null && !isNaN(thangFilter)) {
+                    let thangCon = soThangConLai(tinhHan(x.ngay, x.thang));
+                    if (thangCon > thangFilter) return false;
+                }
+                if (goiFilter !== null && Number(x.thang) !== goiFilter) return false;
+                return true;
+            })
+            .sort((a, b) => conNgay(tinhHan(a.ngay, a.thang)) - conNgay(tinhHan(b.ngay, b.thang)));
+
+        let theadHtml = `\
+            <tr>
+                <th><input type="checkbox" id="selectAllMain"></th>
+                <th>STT</th><th>Tên</th><th>SĐT</th><th>Serial</th>
+                <th>Ngày</th><th>Tháng</th><th>Hết hạn</th><th>Còn (ngày)</th>
+                <th>Trạng thái</th><th>VIP</th><th>Ghi chú</th><th>X</th>
+            </tr>`;
+        document.getElementById("tableHead").innerHTML = theadHtml;
+
+        let html = "";
+        dataRender.forEach((x, idx) => {
+            let d = tinhHan(x.ngay, x.thang);
+            let c = conNgay(d);
+            let tt = "Còn", cls = "";
+            if (c < 0) { tt = "Hết hạn"; cls = "yellow"; }
+            else if (c <= 7) { tt = "Cực gấp"; cls = "red"; }
+            else if (c <= 30) { tt = "Sắp hết"; cls = "orange"; }
+            let vipClass = x.vip === "VIP" ? "vip" : "";
+
+            html += `<tr class="${cls}">
+                <td><input type="checkbox" class="chk" value="${x.originalIndex}"></td>
+                <td>${idx + 1}</td>
+                <td contenteditable="true" onblur="sua(${x.originalIndex},'ten',this.innerText)" class="${vipClass}">${escapeHtml(x.ten)}</td>
+                <td>
+                    <span contenteditable="true" onblur="suaSdt(${x.originalIndex},this.innerText)">${escapeHtml(x.sdt)}</span>
+                    <a href="tel:${escapeHtml(x.sdt)}" class="call-link">📞</a>
+                </td>
+                <td contenteditable="true" onblur="sua(${x.originalIndex},'serial',this.innerText)">${escapeHtml(x.serial)}</td>
+                <td contenteditable="true" onblur="sua(${x.originalIndex},'ngay',this.innerText)">${formatDate(parseDate(x.ngay))}</td>
+                <td contenteditable="true" onblur="sua(${x.originalIndex},'thang',this.innerText)">${x.thang}</td>
+                <td>${formatDate(d)}</td>
+                <td>${c}</td>
+                <td>${tt}</td>
+                <td contenteditable="true" onblur="sua(${x.originalIndex},'vip',this.innerText)">${escapeHtml(x.vip)}</td>
+                <td contenteditable="true" onblur="sua(${x.originalIndex},'ghichu',this.innerText)">${escapeHtml(x.ghichu)}</td>
+                <td><button onclick="xoa(${x.originalIndex})" class="btn-danger" style="padding:4px 8px;">X</button></td>
+            </tr>`;
+        });
+        document.getElementById("data").innerHTML = html;
+
+        const selectAll = document.getElementById("selectAllMain");
+        if (selectAll) {
+            selectAll.addEventListener("change", function(e) {
+                const isChecked = e.target.checked;
+                document.querySelectorAll(".chk").forEach(cb => cb.checked = isChecked);
+            });
+        }
+
+        let extra = document.getElementById("trashExtra");
+        if (extra) extra.remove();
+    }
+
+    // ========== RENDER TRASH ==========
+    function renderTrash() {
+        let theadHtml = `\
+            <tr>
+                <th><input type="checkbox" id="selectAllTrash"></th>
+                <th>STT</th><th>Tên</th><th>SĐT</th><th>Serial</th>
+                <th>Ngày</th><th>Tháng</th><th>Hết hạn (tại thời điểm xóa)</th>
+                <th>VIP</th><th>Ghi chú</th><th>Thao tác</th>
+            </tr>`;
+        document.getElementById("tableHead").innerHTML = theadHtml;
+
+        let html = "";
+        trash.forEach((item, idx) => {
+            let d = tinhHan(item.ngay, item.thang);
+            let vipClass = item.vip === "VIP" ? "vip" : "";
+            html += `<tr>
+                <td><input type="checkbox" class="trash-chk" data-index="${idx}"></td>
+                <td>${idx + 1}</td>
+                <td class="${vipClass}">${escapeHtml(item.ten)}</td>
+                <td>${escapeHtml(item.sdt)}</td>
+                <td>${escapeHtml(item.serial)}</td>
+                <td>${formatDate(parseDate(item.ngay))}</td>
+                <td>${item.thang}</td>
+                <td>${formatDate(d)}</td>
+                <td>${escapeHtml(item.vip)}</td>
+                <td>${escapeHtml(item.ghichu)}</td>
+                <td>
+                    <button onclick="restoreFromTrash(${idx})" class="btn-success" style="padding:4px 8px;">🔄 Khôi phục</button>
+                    <button onclick="deletePermanently(${idx})" class="btn-danger" style="padding:4px 8px;">🗑️ Xóa vĩnh viễn</button>
+                 </td>
+            </tr>`;
+        });
+        document.getElementById("data").innerHTML = html;
+
+        const selectAll = document.getElementById("selectAllTrash");
+        if (selectAll) {
+            selectAll.addEventListener("change", function(e) {
+                const isChecked = e.target.checked;
+                document.querySelectorAll(".trash-chk").forEach(cb => cb.checked = isChecked);
+            });
+        }
+
+        let extra = document.getElementById("trashExtra");
+        if (!extra) {
+            let div = document.createElement("div");
+            div.id = "trashExtra";
+            div.style.marginTop = "15px";
+            div.style.textAlign = "right";
+            div.innerHTML = `
+                <button onclick="deleteSelectedFromTrash()" class="btn-danger" style="margin-right: 10px;">🗑️ Xóa đã chọn</button>
+                <button onclick="emptyTrash()" class="btn-danger">🗑️ Dọn sạch thùng rác (xóa vĩnh viễn tất cả)</button>
+            `;
+            document.querySelector("#mainTable").after(div);
+        } else {
+            extra.innerHTML = `
+                <button onclick="deleteSelectedFromTrash()" class="btn-danger" style="margin-right: 10px;">🗑️ Xóa đã chọn</button>
+                <button onclick="emptyTrash()" class="btn-danger">🗑️ Dọn sạch thùng rác (xóa vĩnh viễn tất cả)</button>
+            `;
+        }
+    }
+
+    // ========== RENDER DUPLICATES ==========
+    function renderDuplicates() {
+        const groups = getDuplicateGroups();
+        let html = "";
+
+        if (lastBulkDuplicates.length > 0) {
+            html += `<div class="dup-section">
+                        <h4>⚠️ Các SĐT bị trùng trong lần nhập hàng loạt gần nhất:</h4>
+                        <table style="width:100%; margin-bottom:15px;">
+                            <thead><tr><th>SĐT</th><th>Thao tác</th></tr></thead>
+                            <tbody>`;
+            lastBulkDuplicates.forEach(sdt => {
+                html += `<tr>
+                            <td>${escapeHtml(sdt)}</td>
+                            <td>
+                                <button onclick="deleteBySdtList(['${sdt}'], true)" class="btn-warning" style="padding:4px 8px;">🗑️ Xóa các bản trùng (giữ 1)</button>
+                                <button onclick="deleteBySdtList(['${sdt}'], false)" class="btn-danger" style="padding:4px 8px;">⚠️ Xóa toàn bộ</button>
+                             </td>
+                          </tr>`;
+            });
+            html += `</tbody></table>
+                    <div style="text-align:right;">
+                        <button onclick="clearLastBulkDuplicates()" class="btn-success">✔️ Xóa danh sách này</button>
+                    </div>
+                    </div>`;
+        }
+
+        if (groups.length > 0) {
+            html += `<div class="dup-section">
+                        <h4>🔁 Các SĐT bị trùng trong danh sách hiện tại:</h4>
+                        <table style="width:100%;">
+                            <thead><tr><th>SĐT</th><th>Số lượng</th><th>Danh sách SIM trùng</th><th>Thao tác</th></tr></thead>
+                            <tbody>`;
+            groups.forEach((group, gidx) => {
+                const items = group.indices.map(i => list[i]);
+                let simList = items.map(item => `${escapeHtml(item.ten)} (${escapeHtml(item.sdt)})`).join(", ");
+                html += `<tr>
+                            <td><strong>${escapeHtml(group.sdt)}</strong></td>
+                            <td>${items.length}</td>
+                            <td style="text-align:left;">${simList}</td>
+                            <td>
+                                <button onclick="deleteDuplicateGroupByIndex(${gidx}, true)" class="btn-warning" style="padding:4px 8px;">🗑️ Xóa các bản trùng (giữ 1)</button>
+                                <button onclick="deleteDuplicateGroupByIndex(${gidx}, false)" class="btn-danger" style="padding:4px 8px;">⚠️ Xóa toàn bộ</button>
+                             </td>
+                           </tr>`;
+            });
+            html += `</tbody></table>
+                    <div style="text-align:right; margin-top:10px;">
+                        <button onclick="deleteAllDuplicates(true)" class="btn-warning">🗑️ Xóa tất cả các số trùng (giữ 1 mỗi số)</button>
+                        <button onclick="deleteAllDuplicates(false)" class="btn-danger">⚠️ Xóa toàn bộ số trùng (kể cả bản đầu)</button>
+                    </div>
+                    </div>`;
+        }
+
+        if (groups.length === 0 && lastBulkDuplicates.length === 0) {
+            html = `<div style="padding:20px; text-align:center;">Không có số trùng lặp nào.</div>`;
+        }
+
+        let theadHtml = `<tr><th colspan="4">Danh sách số trùng lặp</th></tr>`;
+        document.getElementById("tableHead").innerHTML = theadHtml;
+        document.getElementById("data").innerHTML = html;
+
+        let extra = document.getElementById("trashExtra");
+        if (extra) extra.remove();
+    }
+
+    // ========== CHUYỂN TAB ==========
+    function setView(modeView) {
+        viewMode = modeView;
+        const tabMain = document.getElementById("tabMain");
+        const tabTrash = document.getElementById("tabTrash");
+        const tabDuplicates = document.getElementById("tabDuplicates");
+        const mainPanel = document.getElementById("mainPanel");
+
+        if (modeView === "main") {
+            tabMain.classList.add("active-tab");
+            tabTrash.classList.remove("active-tab");
+            tabDuplicates.classList.remove("active-tab");
+            mainPanel.classList.remove("hidden");
+            renderMain();
+        } else if (modeView === "trash") {
+            tabTrash.classList.add("active-tab");
+            tabMain.classList.remove("active-tab");
+            tabDuplicates.classList.remove("active-tab");
+            mainPanel.classList.add("hidden");
+            renderTrash();
+        } else if (modeView === "duplicates") {
+            tabDuplicates.classList.add("active-tab");
+            tabMain.classList.remove("active-tab");
+            tabTrash.classList.remove("active-tab");
+            mainPanel.classList.add("hidden");
+            renderDuplicates();
+        }
+    }
+
+    function showAllSim() {
+        tatLoc();
+        setView("main");
+    }
+
+    function initClickEvents() {
+        document.getElementById("tabMain").onclick = () => showAllSim();
+        document.getElementById("tabTrash").onclick = () => setView("trash");
+        document.getElementById("tabDuplicates").onclick = () => setView("duplicates");
+        document.getElementById("saphetBox").onclick = () => {
+            if (viewMode !== "main") setView("main");
+            loc30();
+        };
+        document.getElementById("gapBox").onclick = () => {
+            if (viewMode !== "main") setView("main");
+            loc7();
+        };
+    }
+
+    function init() {
+        updateStats();
+        updateGoiDropdown();
+        setView("main");
+        initClickEvents();
+    }
+    init();
+</script>
+</body>
+</html>
